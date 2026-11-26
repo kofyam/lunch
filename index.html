@@ -297,6 +297,8 @@ div.pick:hover{background:transparent}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="menu-import.js"></script><!-- reads the menu from a Word file -->
 <script src="firebase-config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -558,6 +560,9 @@ function renderMenuEd(force){
   var m=S.adm.menu,box=$('menuEd');
   if(!m){box.innerHTML='<p class="muted" style="margin:0">עדיין אין שבוע פעיל. פתחו שבוע חדש בכרטיס שמתחת.</p>';return}
   var h='<p class="muted" style="margin-top:0">שבוע '+weekLbl(m.start)+'. בכל תא כותבים מנה אחת בכל שורה.</p>'+
+    '<div class="row" style="margin-bottom:12px"><button class="ghost" id="edImport" type="button">טעינת התפריט מקובץ Word</button>'+
+    '<input id="edDocx" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>'+
+    '<span class="msg" id="impMsg" role="status"></span></div>'+
     '<div class="two"><div class="field"><label for="edCompany">שם החברה (בכותרת ובקובץ)</label><input id="edCompany" type="text" value="'+esc(m.company)+'"></div>'+
     '<div class="field"><label for="edFoot">הודעה בתחתית הטבלה</label><input id="edFoot" type="text" value="'+esc(m.footer)+'"></div></div>'+
     '<div class="field"><label for="edRules">הסבר לעובדים: מה אפשר לבחור</label><textarea id="edRules" rows="3">'+esc(m.rules)+'</textarea></div>'+
@@ -585,6 +590,25 @@ async function saveMenu(){
     await S.db.doc('menus/'+S.weekId).set(clone(S.adm.menu));
     S.adm.dirty=false;setMsg('edMsg','התפריט נשמר.','ok');
   }catch(e){setMsg('edMsg','השמירה נכשלה. בדקו שיש לכם הרשאת עריכה.','err')}
+}
+/* Fills the editor from the restaurant's Word file. Nothing is saved until "שמירת התפריט". */
+async function importDocx(file){
+  var m=S.adm.menu;if(!file||!m)return;
+  if(!window.parseMenuDocx){setMsg('impMsg','רכיב קריאת קובצי Word לא נטען. רעננו את הדף ונסו שוב.','err');return}
+  setMsg('impMsg','קורא את הקובץ…');
+  var r;
+  try{r=await window.parseMenuDocx(await file.arrayBuffer())}
+  catch(e){setMsg('impMsg',(e&&e.userMsg)||'לא הצלחתי לקרוא את הקובץ.','err');return}
+  var wk=r.start&&sunday(r.start);
+  if(wk&&wk!==m.start&&!confirm('הקובץ הוא לשבוע '+weekLbl(wk)+', אבל השבוע הפעיל הוא '+weekLbl(m.start)+'.\nלטעון אותו בכל זאת לשבוע הפעיל?')){
+    $('nwDate').value=wk;
+    setMsg('impMsg','לא נטען. כדי לטעון לשבוע '+weekLbl(wk)+', פתחו אותו בכרטיס "פתיחת שבוע חדש" (התאריך כבר מולא), ואז טענו את הקובץ שוב.','err');return;
+  }
+  r.days.forEach(function(d,i){var t=m.days[i];t.mains=d.mains;t.salads=d.salads;t.stews=d.stews;t.sides=d.sides});
+  if(r.footer)m.footer=r.footer;
+  S.adm.dirty=true;renderMenuEd(true);
+  setMsg('impMsg','נטענו '+r.count+' מנות מהקובץ. בדקו את הטבלה ולחצו על "שמירת התפריט".','ok');
+  setMsg('edMsg','יש שינויים שלא נשמרו.');
 }
 function renderNewWeek(){
   var inp=$('nwDate');
@@ -910,6 +934,7 @@ function bind(){
   });
   ed.addEventListener('change',function(e){
     var t=e.target;
+    if(t.id==='edDocx'){var f=t.files&&t.files[0];t.value='';importDocx(f);return}
     if(S.adm.menu&&t.classList.contains('edClosed')){
       S.adm.menu.days[+t.dataset.day].closed=t.checked;S.adm.dirty=true;renderMenuEd(true);setMsg('edMsg','יש שינויים שלא נשמרו.');
     }
@@ -921,6 +946,7 @@ function bind(){
       m.days.forEach(function(d){d.mains=src.mains.slice();d.salads=src.salads.slice()});
       S.adm.dirty=true;renderMenuEd(true);setMsg('edMsg','הועתק לכל הימים. לחצו על שמירת התפריט.');return;
     }
+    if(e.target.id==='edImport'){$('edDocx').click();return}
     if(e.target.id==='edSave')saveMenu();
   });
   $('nwBtn').addEventListener('click',openWeek);
