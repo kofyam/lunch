@@ -1,0 +1,29 @@
+# Weekly lunch order site
+
+A Hebrew (RTL) page for ordering lunch every week. Employees pick dishes for each day, and the manager (admin tab "מנהל") edits the menu, follows the orders and makes the PDF for the restaurant. It started as a claude.ai artifact and now runs as a static site.
+
+- Live site: https://kofyam.github.io/lunch/ (GitHub Pages, served straight from the root of `main`, no build step). The repo was renamed from `Test1` on 2026-11-04, so the old `/Test1/` link no longer works.
+- This file is under `.claude/` because GitHub Pages (Jekyll) doesn't publish dot-folders. Don't move it to the repo root: it would be published on the site.
+
+## Files
+- `index.html`: the whole app (markup, CSS and one inline script). Lines are long and the logo is a ~100 KB inline base64 PNG on one line, so search with grep or awk instead of reading the whole file.
+- `firebase-adapter.js`: gives the page the `window.claude.use('db'|'user'|'downloads'|'admin')` services it had on claude.ai. They're backed by Cloud Firestore (compat SDK 10.14.1) and Firebase Auth (admin signs in with email and password).
+- `firebase-config.js`: Firebase web config and `ADMIN_EMAIL`. These values are public by design. The data is protected by the rules.
+- `firestore.rules`: a copy of the published rules. Changing this file does nothing on its own. The owner has to paste it into Firebase console → Firestore → Rules and publish. Test rule changes on the emulator first.
+- `menu-import.js`: `window.parseMenuDocx(arrayBuffer)` reads the restaurant's weekly menu from a Word file (.docx, unzipped with JSZip). The admin menu editor calls it from the "טעינת התפריט מקובץ Word" button.
+
+## Data (Firestore)
+- `config/current` → `{weekId}`: the active week. `weekId` is the Sunday as `YYYY-MM-DD`.
+- `menus/{weekId}` → `{start, company, footer, rules, days[5]}`, where each day is `{closed, closedText, mains[], salads[], stews[], sides[]}` (Sunday..Thursday).
+- `orders/o_{weekId}_{hex(name)}` → `{weekId, name, picks[5], updatedAt}`, where each pick is `{kind:'main'|'salad'|'stew'|'', item, sides[], note}`.
+- Firebase project `feedmesimor-b4ac9`, on the free Spark plan.
+
+## Behaviour worth knowing
+- On Tuesday (day index 2), picking a stew blocks the sides (`NO_SIDES_DAY`).
+- "פתיחת שבוע חדש" copies last week's mains and salads and empties the stews and sides. Old weeks are never deleted automatically (the owner decided this).
+- The Word import only fills the editor. Nothing is saved until the manager clicks "שמירת התפריט", and it asks first if the date in the file's header isn't the active week. The menu format it expects is one table with a day-name row, section rows ("על הגריל:", "תבשילים:", "תוספות:", "סלטים:") and one dish per cell. A sample file is `תפריט אלירז 2026.docx`, which is kept outside the repo. PDF import was tried and dropped: in the PDF the line breaks inside a cell look the same as the gaps between dishes.
+
+## Working on it
+- All UI text is Hebrew. Keep new UI strings in Hebrew and in the same plain tone.
+- External scripts load from cdnjs or gstatic with pinned versions.
+- Pushes to `kofyam/lunch` need the owner's `kofyam` credentials. The machine's default GitHub login has no access to this repo.
