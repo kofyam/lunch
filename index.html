@@ -270,6 +270,13 @@ div.pick:hover{background:transparent}
       </div>
 
       <div class="card">
+        <h2>סיסמה לדף המסעדה</h2>
+        <p class="muted" style="margin-top:0">המסעדה נכנסת לדף שלה (הלשונית "מסעדה", או הקישור <span dir="ltr">restaurant.html</span>) עם הסיסמה הזאת, בלי שם משתמש. אחרי שינוי, מי שהיה מחובר יתבקש להיכנס שוב.</p>
+        <div class="field" style="max-width:340px"><label for="restPw">הסיסמה</label><input id="restPw" type="text" autocomplete="off" maxlength="60" dir="auto"></div>
+        <div class="row"><button class="primary" id="restPwSave" type="button">שמירת הסיסמה</button><span class="msg" id="restPwMsg"></span></div>
+      </div>
+
+      <div class="card">
         <h2>רשימת עובדים</h2>
         <p class="muted" style="margin-top:0">שם בכל שורה. העובדים בוחרים את שמם מהרשימה, או מקלידים שם אחר.</p>
         <div class="field"><label for="staffTxt" class="muted">שמות העובדים</label><textarea id="staffTxt" rows="7"></textarea></div>
@@ -358,7 +365,7 @@ var parseLines=function(v){return v.split('\n').map(function(x){return x.trim()}
 var S={db:null,downloads:null,admin:null,canEdit:false,canWrite:null,cur:null,weekId:null,menu:null,staff:[],staffDirty:false,adminCfg:null,adminLoaded:false,
   orders:[],existing:null,saving:false,view:'order',unlocked:false,resetMode:false,gateKey:'',
   draft:{name:'',typing:false,picks:blankPicks(),note:'',dirty:false},
-  adm:{menu:null,dirty:false,day:0},delConfirm:null,nameInit:false,allOrders:[],unAll:null,trkMonth:'',trkEdit:false,adj:{},adjMonth:'',unAdj:null,adjQ:Promise.resolve(),unM:null,unO:null,curLoaded:false,menuIds:[],brId:null,brMenu:null,brPicks:null};
+  adm:{menu:null,dirty:false,day:0},delConfirm:null,nameInit:false,allOrders:[],unAll:null,trkMonth:'',trkEdit:false,adj:{},adjMonth:'',unAdj:null,adjQ:Promise.resolve(),unM:null,unO:null,curLoaded:false,menuIds:[],brId:null,brMenu:null,brPicks:null,restPwLoaded:false,restPwDirty:false};
 
 var toastT=null;
 function toast(msg){var t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},3200)}
@@ -667,6 +674,21 @@ async function saveStaff(){
   try{await S.db.doc('config/employees').set({names:names});S.staffDirty=false;setMsg('staffMsg','הרשימה נשמרה.','ok')}
   catch(e){setMsg('staffMsg','השמירה נכשלה.','err')}
 }
+/* the restaurant page's password: kept in secret/restaurant, which only the manager can read or write */
+async function loadRestPw(){
+  if(S.restPwLoaded||!S.db||!S.canEdit)return;
+  S.restPwLoaded=true;
+  try{var snap=await S.db.doc('secret/restaurant').get();if(snap.exists&&!S.restPwDirty)$('restPw').value=snap.data().pw||''}
+  catch(e){S.restPwLoaded=false}
+}
+async function saveRestPw(){
+  if(!needEdit())return;
+  var pw=$('restPw').value.trim();
+  if(pw.length<3){setMsg('restPwMsg','הסיסמה צריכה להיות באורך 3 תווים לפחות.','err');return}
+  setMsg('restPwMsg','שומר…');
+  try{await S.db.doc('secret/restaurant').set({pw:pw});S.restPwDirty=false;setMsg('restPwMsg','הסיסמה נשמרה.','ok')}
+  catch(e){setMsg('restPwMsg','השמירה נכשלה. בדקו שפורסמו הכללים החדשים ב-Firebase.','err')}
+}
 function sortedOrders(){
   var rank=function(o){var i=S.staff.indexOf(normName(o.data.name));return i<0?1e6:i};
   return S.orders.slice().sort(function(a,b){return rank(a)-rank(b)||String(a.data.name).localeCompare(String(b.data.name),'he')});
@@ -863,6 +885,7 @@ function renderAdmin(force){
   if(!S.unlocked)return;
   watchAll();
   $('admRo').hidden=S.canEdit;
+  loadRestPw();
   renderMenuEd(!!force&&!S.adm.dirty);renderNewWeek();renderStaffPanel();renderOrdersPanel();renderTracker();
 }
 function onData(){
@@ -1042,6 +1065,8 @@ function bind(){
   $('nwBtn').addEventListener('click',openWeek);
   $('staffTxt').addEventListener('input',function(){S.staffDirty=true;setMsg('staffMsg','')});
   $('staffSave').addEventListener('click',saveStaff);
+  $('restPw').addEventListener('input',function(){S.restPwDirty=true;setMsg('restPwMsg','')});
+  $('restPwSave').addEventListener('click',saveRestPw);
   $('ordList').addEventListener('click',async function(e){
     var b=e.target.closest('[data-del]');if(!b)return;
     var id=b.dataset.del;

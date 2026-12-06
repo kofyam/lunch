@@ -432,17 +432,18 @@ async function saveCat(){
 }
 
 /* ---------- sign-in + data ---------- */
-function roleOf(u){
-  if(!u||!u.email)return null;
-  var em=String(u.email).toLowerCase();
-  if(window.ADMIN_EMAIL&&em===String(window.ADMIN_EMAIL).toLowerCase())return 'admin';
-  if(window.RESTAURANT_EMAIL&&em===String(window.RESTAURANT_EMAIL).toLowerCase())return 'rest';
-  return null;
-}
+/* The restaurant has no account. It signs in anonymously and writes its typed password to sessions/{uid}; the database
+   rules accept that write only if it matches the password the manager set (secret/restaurant), and later checks it on every write. */
+var PING='restaurant/0000-00-00'; /* readable only by a signed-in restaurant or manager */
+async function sessionOk(){try{await R.db.doc(PING).get();return true}catch(e){return false}}
+function isAdminUser(u){return !!u&&!u.isAnonymous&&!!window.ADMIN_EMAIL&&String(u.email||'').toLowerCase()===String(window.ADMIN_EMAIL).toLowerCase()}
 function stopData(){R.unsub.forEach(function(f){try{f()}catch(e){}});R.unsub=[];R.started=false}
 function startData(){
   if(R.started)return;R.started=true;
-  var db=R.db,fail=function(){showErr('אי אפשר לקרוא את הנתונים כרגע.')};
+  var db=R.db,fail=function(err){
+    if(R.role==='rest'&&err&&err.code==='permission-denied'){showFor(null);setMsg('loginMsg','הסיסמה הוחלפה או שפג תוקף הכניסה. היכנסו שוב.','err');return}
+    showErr('אי אפשר לקרוא את הנתונים כרגע.');
+  };
   R.unsub.push(db.doc('config/catalog').onSnapshot(function(s){
     R.cat=normCat(s.exists?s.data():null);
     if(!R.catDraft||!R.catDirty)R.catDraft=clone(R.cat);
@@ -478,17 +479,36 @@ var admMode=false;
 function loginMsgFor(code){
   if(code==='auth/too-many-requests')return 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.';
   if(code==='auth/network-request-failed')return 'אין חיבור. בדקו את האינטרנט ונסו שוב.';
-  if(code==='auth/invalid-email'||code==='auth/missing-email')return 'דף המסעדה עדיין לא הוגדר באתר.';
+  if(code==='auth/operation-not-allowed'||code==='auth/admin-restricted-operation')return 'דף המסעדה עדיין לא הוגדר ב-Firebase (צריך להפעיל כניסה אנונימית).';
   return 'הסיסמה שגויה.';
 }
 async function login(e){
   e.preventDefault();
-  var pw=$('pw').value,em=admMode?window.ADMIN_EMAIL:window.RESTAURANT_EMAIL;
-  if(!em){setMsg('loginMsg','דף המסעדה עדיין לא הוגדר באתר.','err');return}
+  var pw=$('pw').value.trim();
   if(!pw){setMsg('loginMsg','הקלידו סיסמה.','err');return}
   setMsg('loginMsg','בודק…');
-  try{await R.auth.signInWithEmailAndPassword(em,pw);$('pw').value='';setMsg('loginMsg','')}
-  catch(err){setMsg('loginMsg',loginMsgFor(err&&err.code),'err')}
+  if(admMode){
+    try{await R.auth.signInWithEmailAndPassword(window.ADMIN_EMAIL,pw);$('pw').value='';setMsg('loginMsg','')}
+    catch(err){setMsg('loginMsg',loginMsgFor(err&&err.code),'err')}
+    return;
+  }
+  R.logging=true;
+  try{
+    if(!R.auth.currentUser)await R.auth.signInAnonymously();
+    await R.db.doc('sessions/'+R.auth.currentUser.uid).set({pw:pw,at:new Date().toISOString()});
+    $('pw').value='';setMsg('loginMsg','');
+    showFor('rest');
+  }catch(err){
+    var denied=err&&err.code==='permission-denied';
+    setMsg('loginMsg',denied?'הסיסמה שגויה.':loginMsgFor(err&&err.code),'err');
+    if(R.auth.currentUser&&R.auth.currentUser.isAnonymous)try{await R.auth.signOut()}catch(x){}
+  }
+  R.logging=false;
+}
+async function logout(){
+  var u=R.auth.currentUser;
+  if(u&&u.isAnonymous){try{await R.db.doc('sessions/'+u.uid).delete()}catch(e){}}
+  R.auth.signOut();
 }
 
 function init(){
@@ -501,7 +521,7 @@ function init(){
     document.querySelector('#loginForm h2').textContent=admMode?'כניסת מנהלת האתר':'כניסה';
     setMsg('loginMsg','');$('pw').focus();
   });
-  $('outBtn').addEventListener('click',function(){R.auth.signOut()});
+  $('outBtn').addEventListener('click',logout);
   $('prevBtn').addEventListener('click',function(){var w=allWeeks(),i=w.indexOf(R.wk);if(i>0)selectWeek(w[i-1])});
   $('nextBtn').addEventListener('click',function(){var w=allWeeks(),i=w.indexOf(R.wk);if(i>=0&&i<w.length-1)selectWeek(w[i+1])});
   $('newBtn').addEventListener('click',openCal);
@@ -523,10 +543,12 @@ function init(){
     window.addEventListener('load',tell);tell();
   }
   window.addEventListener('beforeunload',function(e){if(R.dirty){e.preventDefault();e.returnValue=''}});
-  R.auth.onAuthStateChanged(function(u){
-    var role=roleOf(u);
-    if(u&&!role){R.auth.signOut();return} /* a signed-in account that is neither the restaurant nor the manager */
-    showFor(role);
+  R.auth.onAuthStateChanged(async function(u){
+    if(R.logging)return; /* the password form finishes the sign-in itself */
+    if(!u){showFor(null);return}
+    if(isAdminUser(u)){showFor('admin');return}
+    if(u.isAnonymous){showFor((await sessionOk())?'rest':null);return}
+    R.auth.signOut(); /* some other account */
   });
 }
 init();
