@@ -116,6 +116,11 @@ div.pick:hover{background:transparent}
   #orderBoard .grid .dnote{font-size:12px;padding:4px;min-height:56px}
 }
 
+/* browsing earlier weeks (read-only) */
+.wknav{display:flex;gap:8px;margin-top:10px}
+.browsing .scroll{overflow-x:auto}
+.browsing .pick{cursor:default}
+.browsing tbody tr:nth-last-child(-n+2){display:none}
 .savebar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--bg);border-top:1px solid var(--line);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));margin-top:8px}
 
 /* admin */
@@ -191,6 +196,7 @@ div.pick:hover{background:transparent}
       </nav>
     </div>
     <h1 class="wk" id="weekLbl">תפריט שבועי</h1>
+    <div class="wknav" id="wkNav" hidden><button class="ghost sm" id="wkPrev" type="button">→ שבוע קודם</button><button class="ghost sm" id="wkNext" type="button">שבוע הבא ←</button></div>
   </header>
 
   <div class="banner" id="dbErr" hidden></div>
@@ -214,6 +220,7 @@ div.pick:hover{background:transparent}
     </div>
 
     <div id="orderBoard"><p class="empty">טוען את התפריט…</p></div>
+    <div id="browseBoard" class="browsing" hidden></div>
 
     <p class="foot" id="footNote" hidden style="margin-top:16px"></p>
 
@@ -344,7 +351,7 @@ var parseLines=function(v){return v.split('\n').map(function(x){return x.trim()}
 var S={db:null,downloads:null,admin:null,canEdit:false,canWrite:null,cur:null,weekId:null,menu:null,staff:[],staffDirty:false,adminCfg:null,adminLoaded:false,
   orders:[],existing:null,saving:false,view:'order',unlocked:false,resetMode:false,gateKey:'',
   draft:{name:'',typing:false,picks:blankPicks(),note:'',dirty:false},
-  adm:{menu:null,dirty:false,day:0},delConfirm:null,nameInit:false,allOrders:[],unAll:null,trkMonth:'',trkEdit:false,adj:{},adjMonth:'',unAdj:null,adjQ:Promise.resolve(),unM:null,unO:null,curLoaded:false};
+  adm:{menu:null,dirty:false,day:0},delConfirm:null,nameInit:false,allOrders:[],unAll:null,trkMonth:'',trkEdit:false,adj:{},adjMonth:'',unAdj:null,adjQ:Promise.resolve(),unM:null,unO:null,curLoaded:false,menuIds:[],brId:null,brMenu:null};
 
 var toastT=null;
 function toast(msg){var t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},3200)}
@@ -460,9 +467,11 @@ function onPick(d,sec,idx){
 
 /* ---------- employee view ---------- */
 function renderHeader(){
-  $('weekLbl').textContent='תפריט שבועי'+(S.menu?' - '+weekLbl(S.menu.start):'');
-  var f=$('footNote');var txt=S.menu&&S.menu.footer;f.hidden=!txt;f.textContent=txt||'';
-  var r=$('rulesTxt'),rt=S.menu?S.menu.rules:DEFAULT_RULES;r.hidden=!rt;r.textContent=rt||'';
+  var br=!!S.brId,vm=br?S.brMenu:S.menu;
+  $('weekLbl').textContent='תפריט שבועי'+(vm?' - '+weekLbl(vm.start):(br?' - '+weekLbl(S.brId):''));
+  var f=$('footNote');var txt=!br&&S.menu&&S.menu.footer;f.hidden=!txt;f.textContent=txt||'';
+  var r=$('rulesTxt'),rt=br?'תפריט של שבוע קודם, לצפייה בלבד. אפשר להזמין רק לשבוע הפעיל.':(S.menu?S.menu.rules:DEFAULT_RULES);r.hidden=!rt;r.textContent=rt||'';
+  document.querySelector('.savebar').style.display=br?'none':'';
 }
 function renderNameCtl(){
   var d=S.draft,sel=$('nameSel');
@@ -840,11 +849,41 @@ function onData(){
 
 /* ---------- live data ---------- */
 function showErr(msg){var e=$('dbErr');e.hidden=!msg;e.textContent=msg||''}
+/* ---------- browsing earlier weeks ---------- */
+function weekIds(){return S.menuIds.filter(function(id){return !S.weekId||id<=S.weekId})}
+function renderWkNav(){
+  var ids=weekIds(),i=ids.indexOf(S.brId||S.weekId);
+  $('wkNav').hidden=ids.length<2||i<0;
+  $('wkPrev').disabled=!(i>0);$('wkNext').disabled=!(i>=0&&i<ids.length-1);
+}
+function renderBrowse(){
+  var br=!!S.brId;
+  $('orderBoard').hidden=br;$('browseBoard').hidden=!br;
+  if(br)$('browseBoard').innerHTML=S.brMenu?'<div class="scroll">'+tableHTML(S.brMenu,null,true)+'</div>':'<p class="empty">טוען את התפריט…</p>';
+  renderHeader();renderWkNav();
+}
+async function browseTo(id){
+  if(!id||id===S.weekId){S.brId=null;S.brMenu=null;renderBrowse();return}
+  S.brId=id;S.brMenu=null;renderBrowse();
+  try{
+    var snap=await S.db.doc('menus/'+id).get();
+    if(S.brId!==id)return;
+    S.brMenu=snap.exists?normMenu(snap.data(),id):normMenu(null,id);
+  }catch(e){if(S.brId!==id)return;S.brMenu=normMenu(null,id);showErr('אי אפשר לקרוא את התפריט כרגע.')}
+  renderBrowse();
+}
+function stepWeek(dir){
+  var ids=weekIds(),i=ids.indexOf(S.brId||S.weekId);if(i<0)return;
+  var j=i+dir;if(j<0||j>=ids.length)return;
+  browseTo(ids[j]);
+}
+
 function watchWeek(){
   var id=(S.cur&&S.cur.weekId)||null;
   if(id===S.weekId&&(S.unM||!id))return;
   if(S.unM){S.unM();S.unM=null}if(S.unO){S.unO();S.unO=null}
   S.weekId=id;S.menu=null;S.orders=[];S.adm.menu=null;S.adm.dirty=false;
+  S.brId=null;S.brMenu=null;renderBrowse();
   if(!id){renderBoard();syncDraft(true);onData();return}
   S.unM=S.db.doc('menus/'+id).onSnapshot(function(snap){
     S.menu=snap.exists?normMenu(snap.data(),id):null;
@@ -867,6 +906,7 @@ function bind(){
   $('tabOrder').addEventListener('click',function(){location.hash='order'});
   $('tabAdmin').addEventListener('click',function(){location.hash='admin'});
   window.addEventListener('hashchange',function(){setView(location.hash==='#admin'?'admin':'order')});
+  $('wkPrev').addEventListener('click',function(){stepWeek(-1)});$('wkNext').addEventListener('click',function(){stepWeek(1)});
   $('orderBoard').addEventListener('click',function(e){
     var b=e.target.closest('button.pick');if(!b)return;
     onPick(+b.dataset.d,b.dataset.sec,+b.dataset.i);
@@ -1011,6 +1051,7 @@ async function init(){
     if(!S.cur){renderBoard()}
     watchWeek();updateSaveUI();onData();
   },function(){showErr('אי אפשר לקרוא את הנתונים כרגע.')});
+  db.collection('menus').limit(200).onSnapshot(function(snap){S.menuIds=snap.docs.map(function(d){return d.id}).sort();renderWkNav()},function(){});
   db.doc('config/employees').onSnapshot(function(snap){
     S.staff=snap.exists?arr(snap.data().names):[];
     renderNameCtl();initName();onData();

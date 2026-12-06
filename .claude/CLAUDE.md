@@ -10,11 +10,14 @@ A Hebrew (RTL) page for ordering lunch every week. Employees pick dishes for eac
 - `firebase-adapter.js`: gives the page the `window.claude.use('db'|'user'|'downloads'|'admin')` services it had on claude.ai. They're backed by Cloud Firestore (compat SDK 10.14.1) and Firebase Auth (admin signs in with email and password).
 - `firebase-config.js`: Firebase web config and `ADMIN_EMAIL`. These values are public by design. The data is protected by the rules.
 - `firestore.rules`: a copy of the published rules. Changing this file does nothing on its own. The owner has to paste it into Firebase console → Firestore → Rules and publish. Test rule changes on the emulator first.
+- `restaurant.html`: the restaurant's own page (`/restaurant.html`, not linked from the order page). It asks only for a password, but signs in to Firebase Auth as `RESTAURANT_EMAIL` (from `firebase-config.js`, must match `firestore.rules`). The restaurant opens a week from a calendar, marks the day's dishes yellow from the permanent lists, adds extra dishes, and "שמירה ופרסום" copies the week to `menus/{weekId}` and moves `config/current` forward. Past weeks are read-only. The manager (admin account, same sign-in form via "כניסת מנהלת האתר") also sees the permanent-lists editor. The page uses `firebase.auth()` / `firebase.firestore()` directly instead of `window.claude.use`.
 - `menu-import.js`: `window.parseMenuDocx(arrayBuffer)` reads the restaurant's weekly menu from a Word file (.docx, unzipped with JSZip). The admin menu editor calls it from the "טעינת התפריט מקובץ Word" button.
 
 ## Data (Firestore)
 - `config/current` → `{weekId}`: the active week. `weekId` is the Sunday as `YYYY-MM-DD`.
 - `menus/{weekId}` → `{start, company, footer, rules, days[5]}`, where each day is `{closed, closedText, mains[], salads[], stews[], sides[]}` (Sunday..Thursday).
+- `config/catalog` → `{mains[], stews[], sides[], salads[], tueStews[]}`: the permanent dishes (admin writes; restaurant.html reads). Salads and Tuesday's stews are fixed: locked and always yellow on the restaurant page, with an unlock button.
+- `restaurant/{weekId}` → `{start, days[5], published, savedAt}`: the restaurant's draft of a week. Employees only ever read `menus/{weekId}`, which holds just the dishes the restaurant marked.
 - `orders/o_{weekId}_{hex(name)}` → `{weekId, name, picks[5], updatedAt}`, where each pick is `{kind:'main'|'salad'|'stew'|'', item, sides[], note}`.
 - Firebase project `feedmesimor-b4ac9`, on the free Spark plan.
 
@@ -22,6 +25,8 @@ A Hebrew (RTL) page for ordering lunch every week. Employees pick dishes for eac
 - On Tuesday (day index 2), picking a stew blocks the sides (`NO_SIDES_DAY`).
 - "פתיחת שבוע חדש" copies last week's mains and salads and empties the stews and sides. Old weeks are never deleted automatically (the owner decided this).
 - The Word import only fills the editor. Nothing is saved until the manager clicks "שמירת התפריט", and it asks first if the date in the file's header isn't the active week. The menu format it expects is one table with a day-name row, section rows ("על הגריל:", "תבשילים:", "תוספות:", "סלטים:") and one dish per cell. A sample file is `תפריט אלירז 2026.docx`, which is kept outside the repo. PDF import was tried and dropped: in the PDF the line breaks inside a cell look the same as the gaps between dishes.
+
+- The order page lets employees browse earlier weeks (read-only) with the week arrows under the title; ordering is only for the active week.
 
 ## Working on it
 - All UI text is Hebrew. Keep new UI strings in Hebrew and in the same plain tone.

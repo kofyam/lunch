@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>תפריט שבועי - דף מסעדה</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#FFFFFF; --surface:#FFFFFF; --ink:#0F1A2E; --muted:#5A6578; --line:#C9D3E3;
+  --gold:#00234F; --gold-ink:#FFFFFF; --cream:#DDE6F3; --navy:#00234F;
+  --pick:#FFE100; --pick-ink:#0F1A2E; --off:#E3E8F0;
+  --accent:#00234F; --accent-ink:#FFFFFF; --danger:#B3261E; --ok:#1E6B34;
+  --font-display:'Secular One','Assistant',system-ui,sans-serif;
+  --font-body:'Assistant',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.5;direction:rtl;
+  padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1180px;margin-inline:auto}
+h1{font-family:var(--font-display);font-weight:400;font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
+h2{font-family:var(--font-display);font-weight:400;font-size:21px;margin:0 0 10px}
+.muted{color:var(--muted)}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:2px solid var(--ink);margin-bottom:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px;min-width:0}
+label{display:block;font-weight:600;margin-bottom:6px}
+input[type=text],input[type=password],textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;direction:rtl}
+textarea{resize:vertical;line-height:1.45}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+button{font:inherit;cursor:pointer}
+.primary{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:12px 22px;font-weight:700}
+.primary:disabled{opacity:.45;cursor:not-allowed}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 16px}
+.ghost.sm{padding:5px 12px;font-size:14px}
+.ghost:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.msg{font-size:15px}.msg.err{color:var(--danger)}.msg.ok{color:var(--ok)}
+.banner{border:1px solid var(--danger);color:var(--danger);border-radius:8px;padding:10px 14px;margin-bottom:16px}
+.note{border:1px solid var(--line);background:var(--cream);border-radius:8px;padding:10px 14px;margin-bottom:16px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.weeknav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.weeknav .lbl{font-family:var(--font-display);font-size:22px;flex:1 1 180px;text-align:center}
+.pubstate{font-weight:600;margin:0 0 12px}
+
+.scroll{overflow-x:auto}
+.grid{border-collapse:collapse;width:100%;min-width:860px;table-layout:fixed}
+.grid th.day{background:var(--gold);color:var(--gold-ink);padding:8px 6px;border:1px solid var(--line);font-weight:700;font-size:17px;vertical-align:top}
+.grid th.day.off{background:var(--off);color:var(--muted)}
+.grid th .dd{font-weight:600;font-size:15px;opacity:.85}
+.grid th label.cl{display:flex;gap:6px;align-items:center;justify-content:center;font-weight:400;font-size:14px;margin:6px 0 0}
+.grid th input[type=text]{margin-top:6px;font-size:14px;padding:6px 8px}
+.grid td.sec{background:var(--cream);color:var(--navy);font-weight:700;padding:6px 10px;border:1px solid var(--line)}
+.grid td.sec .secrow{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.grid td.cell{border:1px solid var(--line);padding:6px;vertical-align:top;overflow-wrap:anywhere}
+.grid td.closed{background:var(--off);border:1px solid var(--line)}
+.dish{display:block;width:100%;text-align:center;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);padding:6px 4px;margin:0 0 4px;font-size:14px;line-height:1.2}
+.dish:hover:not(:disabled){background:var(--cream)}
+.dish.on,.dish.on:hover{background:var(--pick);color:var(--pick-ink);border-color:var(--pick);font-weight:700}
+.dish.on::before{content:"\2713\00a0"}
+.dish:disabled{cursor:default}
+.xrow{display:flex;gap:4px;align-items:stretch;margin:0 0 4px}
+.xrow .dish{margin:0;flex:1 1 auto;cursor:default}
+.xrow .xdel{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:0 8px;color:var(--danger)}
+.add{display:flex;gap:4px;margin-top:6px}
+.add input{padding:6px 8px;font-size:14px;min-width:0}
+.add button{flex:0 0 auto;padding:6px 10px;font-size:14px}
+.lockbadge{font-weight:400;font-size:13px;color:var(--muted)}
+.cellhelp{font-size:13px;color:var(--muted);margin:2px 0 0;text-align:center}
+
+/* calendar */
+.overlay{position:fixed;inset:0;background:rgba(15,26,46,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.overlay[hidden]{display:none}
+.dlg{background:var(--surface);border-radius:12px;padding:18px;width:min(420px,100%);max-height:92vh;overflow:auto}
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.calhead .t{font-family:var(--font-display);font-size:20px}
+.cal{border-collapse:collapse;width:100%;table-layout:fixed}
+.cal th{font-weight:600;color:var(--muted);padding:4px 0;font-size:14px}
+.cal td{padding:2px;text-align:center}
+.cal button{width:100%;aspect-ratio:1;border:0;background:transparent;border-radius:8px;color:var(--ink);position:relative}
+.cal button:hover:not(:disabled){background:var(--cream)}
+.cal button.we{color:var(--muted)}
+.cal button.sel{background:var(--pick);color:var(--pick-ink);font-weight:700}
+.cal button.has::after{content:"";position:absolute;bottom:4px;inset-inline:0;margin-inline:auto;width:5px;height:5px;border-radius:50%;background:var(--navy)}
+.cal button:disabled{opacity:.3;cursor:not-allowed}
+.hint{font-size:14px;color:var(--muted);margin:8px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>תפריט שבועי - דף מסעדה</h1>
+    <button class="ghost sm" id="outBtn" type="button" hidden>יציאה</button>
+  </header>
+  <div class="banner" id="err" hidden></div>
+
+  <!-- sign-in -->
+  <section id="gate" hidden>
+    <form class="card" id="loginForm" style="max-width:380px">
+      <h2>כניסה</h2>
+      <div style="margin-bottom:12px"><label for="pw">סיסמה</label><input id="pw" type="password" autocomplete="current-password"></div>
+      <div class="row"><button class="primary" type="submit">כניסה</button><span class="msg" id="loginMsg" role="status"></span></div>
+      <p style="margin:14px 0 0"><button class="ghost sm" id="admLink" type="button">כניסת מנהלת האתר</button></p>
+    </form>
+  </section>
+
+  <!-- the page -->
+  <section id="main" hidden>
+    <div class="card">
+      <div class="weeknav">
+        <button class="ghost" id="prevBtn" type="button">→ שבוע קודם</button>
+        <div class="lbl" id="weekLbl"></div>
+        <button class="ghost" id="nextBtn" type="button">שבוע הבא ←</button>
+        <button class="primary" id="newBtn" type="button">פתיחת שבוע חדש</button>
+      </div>
+      <p class="pubstate" id="pubState"></p>
+      <div id="board"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="primary" id="saveBtn" type="button">שמירה ופרסום לעובדים</button>
+        <span class="msg" id="saveMsg" role="status"></span>
+      </div>
+      <p class="muted" style="margin:10px 0 0">לחיצה על מנה מסמנת אותה בצהוב לאותו יום. מה שמסומן בצהוב הוא מה שהעובדים יראו. בסוף כל חלק אפשר להקליד מנה נוספת.</p>
+    </div>
+
+    <!-- only for the site manager -->
+    <div class="card" id="catCard" hidden>
+      <h2>המנות הקבועות (למנהלת האתר בלבד)</h2>
+      <p class="muted" style="margin-top:0">כל מנה בשורה נפרדת. הרשימות האלה מופיעות למסעדה בכל שבוע חדש, והיא מסמנת מהן את המנות של כל יום. שינוי כאן חל על שבועות שייפתחו מעכשיו, ולא על שבועות שכבר נפתחו.</p>
+      <div id="catEd"></div>
+      <div class="row" style="margin-top:12px"><button class="primary" id="catSave" type="button">שמירת הרשימות</button><span class="msg" id="catMsg" role="status"></span></div>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="calOv" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-label="פתיחת שבוע חדש">
+    <h2>פתיחת שבוע חדש</h2>
+    <p class="muted" style="margin-top:0">לחצו על יום בלוח השנה כדי לבחור את השבוע שלו.</p>
+    <div class="calhead">
+      <button class="ghost sm" id="calPrev" type="button" aria-label="חודש קודם">→</button>
+      <div class="t" id="calTitle"></div>
+      <button class="ghost sm" id="calNext" type="button" aria-label="חודש הבא">←</button>
+    </div>
+    <div id="calBox"></div>
+    <p class="hint" id="calHint">עוד לא נבחר שבוע.</p>
+    <div class="row" style="margin-top:12px"><button class="primary" id="calOk" type="button" disabled>פתיחת השבוע</button><button class="ghost" id="calCancel" type="button">ביטול</button></div>
+  </div>
+</div>
+
+<script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="firebase-adapter.js"></script><!-- initialises Firebase; this page then uses firebase.auth() and firebase.firestore() directly -->
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var arr=function(a){return Array.isArray(a)?a.map(function(x){return String(x).trim()}).filter(Boolean):[]};
+var clone=function(o){return JSON.parse(JSON.stringify(o))};
+var DAYN=['ראשון','שני','שלישי','רביעי','חמישי'];
+var SECS=[['mains','עיקריות'],['salads','מנת סלט'],['stews','תבשילים משתנים'],['sides','תוספות משתנות']];
+var TUE=2; /* Tuesday: the stews are fixed */
+var DEFAULT_RULES='בכל יום אפשר לבחור מנה עיקרית אחת או תבשיל אחד, ולהוסיף כמה תוספות. אפשר גם לבחור סלט בלבד. לחיצה נוספת על מנה מבטלת אותה.';
+
+/* ---------- dates (same week rules as the order page: weekId = the Sunday, YYYY-MM-DD) ---------- */
+function parseD(s){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],+m[2]-1,+m[3]):null}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function addDays(s,n){var d=parseD(s);if(!d)return null;d.setDate(d.getDate()+n);return d}
+function fmt(d){return d?d.getDate()+'/'+(d.getMonth()+1):''}
+function sundayOf(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-x.getDay());return iso(x)}
+/* Friday and Saturday belong to the next working week */
+function weekOfDate(d){var s=parseD(sundayOf(d));if(d.getDay()>=5)s.setDate(s.getDate()+7);return iso(s)}
+function weekLbl(id){var a=addDays(id,0),b=addDays(id,4);return a?fmt(a)+' - '+fmt(b):''}
+
+/* ---------- state ---------- */
+var R={db:null,auth:null,role:null,cat:{mains:[],salads:[],stews:[],sides:[],tueStews:[]},cur:null,
+  rest:{},pub:{},wk:null,draft:null,dirty:false,unl:{salads:false,tue:false},unsub:[],started:false,
+  catDraft:null,catUnl:{salads:false,tue:false},
+  cal:{y:0,m:0,pick:null}};
+
+function setMsg(id,t,k){var e=$(id);e.textContent=t||'';e.className='msg'+(k?' '+k:'')}
+function showErr(t){var e=$('err');e.hidden=!t;e.textContent=t||''}
+
+/* ---------- catalog + drafts ---------- */
+function normCat(d){d=d||{};return {mains:arr(d.mains),salads:arr(d.salads),stews:arr(d.stews),sides:arr(d.sides),tueStews:arr(d.tueStews)}}
+function catList(k,i){return k==='stews'&&i===TUE?R.cat.tueStews:R.cat[k]}
+function lockKey(k,i){return k==='salads'?'salads':(k==='stews'&&i===TUE?'tue':null)}
+function normDays(days){
+  var out=[];
+  for(var i=0;i<5;i++){var s=(days&&days[i])||{};out.push({closed:!!s.closed,closedText:s.closedText||'',mains:arr(s.mains),salads:arr(s.salads),stews:arr(s.stews),sides:arr(s.sides)})}
+  return out;
+}
+function freshDays(){
+  var d=normDays(null);
+  d.forEach(function(x,i){x.salads=R.cat.salads.slice();if(i===TUE)x.stews=R.cat.tueStews.slice()});
+  return d;
+}
+function allWeeks(){
+  var seen={},out=[];
+  Object.keys(R.rest).concat(Object.keys(R.pub)).forEach(function(id){if(!seen[id]){seen[id]=1;out.push(id)}});
+  return out.sort();
+}
+function isPast(){return !!(R.cur&&R.wk&&R.wk<R.cur)}
+
+function selectWeek(id){
+  R.wk=id;R.dirty=false;R.unl={salads:false,tue:false};setMsg('saveMsg','');
+  loadDraft();render();
+}
+function loadDraft(){
+  var id=R.wk;
+  if(!id){R.draft=null;return}
+  if(R.rest[id])R.draft={days:normDays(R.rest[id].days),published:!!R.rest[id].published,savedAt:R.rest[id].savedAt||''};
+  else if(R.pub[id])R.draft={days:normDays(R.pub[id].days),published:true,savedAt:''}; /* a week made with the old manager page */
+  else R.draft={days:freshDays(),published:false,savedAt:'',isNew:true};
+}
+
+/* ---------- rendering ---------- */
+function render(){
+  var weeks=allWeeks(),ix=weeks.indexOf(R.wk);
+  $('weekLbl').textContent=R.wk?'שבוע '+weekLbl(R.wk)+(R.wk===R.cur?' (השבוע הפעיל אצל העובדים)':''):'עדיין לא נפתח שבוע';
+  $('prevBtn').disabled=!(ix>0);$('nextBtn').disabled=!(ix>=0&&ix<weeks.length-1);
+  var past=isPast();
+  $('saveBtn').disabled=!R.draft||past;
+  var ps='';
+  if(R.draft){
+    if(past)ps='שבוע קודם. אפשר לצפות בו אבל לא לשנות אותו.';
+    else if(R.dirty)ps='יש שינויים שעדיין לא פורסמו לעובדים.';
+    else if(R.draft.published)ps='התפריט הזה פורסם לעובדים'+(R.draft.savedAt?' ('+new Date(R.draft.savedAt).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+')':'')+'.';
+    else ps='השבוע נפתח אבל עדיין לא פורסם לעובדים. סמנו את המנות ולחצו על "שמירה ופרסום".';
+  }
+  $('pubState').textContent=ps;
+  $('board').innerHTML=R.draft?boardHTML():'<p class="muted">לחצו על "פתיחת שבוע חדש" כדי להתחיל.</p>';
+  $('catCard').hidden=R.role!=='admin';
+  if(R.role==='admin')renderCat();
+}
+function boardHTML(){
+  var d=R.draft,ro=isPast();
+  var h='<div class="scroll"><table class="grid"><thead><tr>';
+  d.days.forEach(function(x,i){
+    h+='<th class="day'+(x.closed?' off':'')+'">'+DAYN[i]+' <span class="dd">'+fmt(addDays(R.wk,i))+'</span>'+
+      '<label class="cl"><input type="checkbox" data-act="closed" data-d="'+i+'"'+(x.closed?' checked':'')+(ro?' disabled':'')+'> אין הזמנות</label>'+
+      (x.closed?'<input type="text" data-act="closedText" data-d="'+i+'" value="'+esc(x.closedText)+'" placeholder="הודעה במקום התפריט" aria-label="הודעה ליום '+DAYN[i]+'"'+(ro?' disabled':'')+'>':'')+'</th>';
+  });
+  h+='</tr></thead><tbody>';
+  SECS.forEach(function(s){
+    var k=s[0];
+    /* section header: the salads and Tuesday's stews are fixed, so they have a lock button */
+    var lockBtn=k==='salads'?lockCtl('salads','הסלטים'):(k==='stews'?lockCtl('tue','התבשילים הקבועים של יום שלישי'):'');
+    h+='<tr><td class="sec" colspan="5"><div class="secrow">'+s[1]+lockBtn+'</div></td></tr><tr>';
+    d.days.forEach(function(x,i){
+      if(x.closed){h+='<td class="closed"></td>';return}
+      h+='<td class="cell">'+cellHTML(x,k,i,ro)+'</td>';
+    });
+    h+='</tr>';
+  });
+  return h+'</tbody></table></div>';
+}
+function lockCtl(key,what){
+  var on=R.unl[key];
+  return '<span class="lockbadge">'+what+': '+(on?'פתוח לעריכה':'נעול')+'</span><button type="button" class="ghost sm" data-act="'+(on?'lock':'unlock')+'" data-key="'+key+'"'+(isPast()?' disabled':'')+'>'+(on?'נעילה':'פתיחה לעריכה')+'</button>';
+}
+function cellHTML(day,k,i,ro){
+  var lk=lockKey(k,i),list=day[k];
+  if(lk){
+    if(R.unl[lk]&&!ro){
+      return '<textarea data-act="lockedText" data-d="'+i+'" data-k="'+k+'" rows="6" aria-label="'+esc(SECS.filter(function(s){return s[0]===k})[0][1])+' ליום '+DAYN[i]+'">'+esc(list.join('\n'))+'</textarea><p class="cellhelp">מנה בכל שורה</p>';
+    }
+    return list.length?list.map(function(t){return '<div class="dish on">'+esc(t)+'</div>'}).join(''):'<p class="cellhelp">אין מנות</p>';
+  }
+  var cat=catList(k,i),h='';
+  cat.forEach(function(t,ci){
+    var on=list.indexOf(t)>=0;
+    h+='<button type="button" class="dish'+(on?' on':'')+'" data-act="tog" data-d="'+i+'" data-k="'+k+'" data-c="'+ci+'" aria-pressed="'+on+'"'+(ro?' disabled':'')+'>'+esc(t)+'</button>';
+  });
+  var extras=list.filter(function(t){return cat.indexOf(t)<0});
+  extras.forEach(function(t,xi){
+    h+='<div class="xrow"><div class="dish on">'+esc(t)+'</div>'+(ro?'':'<button type="button" class="xdel" data-act="delx" data-d="'+i+'" data-k="'+k+'" data-x="'+xi+'" aria-label="הסרת '+esc(t)+'">✕</button>')+'</div>';
+  });
+  if(!ro)h+='<div class="add"><input type="text" id="x_'+i+'_'+k+'" data-act="xin" data-d="'+i+'" data-k="'+k+'" maxlength="60" placeholder="מנה נוספת" aria-label="הוספת מנה ל'+esc(SECS.filter(function(s){return s[0]===k})[0][1])+' ביום '+DAYN[i]+'"><button type="button" class="ghost" data-act="addx" data-d="'+i+'" data-k="'+k+'">הוספה</button></div>';
+  return h;
+}
+
+/* ---------- editing the week ---------- */
+function touch(){R.dirty=true;setMsg('saveMsg','');}
+function rebuild(day,k,i,on,extras){
+  /* catalogue dishes in catalogue order, then the typed extras */
+  var cat=catList(k,i);
+  return cat.filter(function(t){return on[t]}).concat(extras);
+}
+function onBoardClick(e){
+  var b=e.target.closest('[data-act]');if(!b||!R.draft||isPast())return;
+  var act=b.dataset.act,d=+b.dataset.d,k=b.dataset.k,day=R.draft.days[d];
+  if(act==='unlock'||act==='lock'){R.unl[b.dataset.key]=act==='unlock';render();return}
+  if(act==='tog'){
+    var cat=catList(k,d),t=cat[+b.dataset.c],on={};
+    day[k].forEach(function(x){on[x]=1});
+    if(on[t])delete on[t];else on[t]=1;
+    day[k]=rebuild(day,k,d,on,day[k].filter(function(x){return cat.indexOf(x)<0}));
+    touch();render();return;
+  }
+  if(act==='delx'){
+    var cat2=catList(k,d),ex=day[k].filter(function(x){return cat2.indexOf(x)<0});
+    var gone=ex[+b.dataset.x];day[k]=day[k].filter(function(x){return x!==gone});
+    touch();render();return;
+  }
+  if(act==='addx')addExtra(d,k);
+}
+function addExtra(d,k){
+  var inp=$('x_'+d+'_'+k);if(!inp)return;
+  var t=inp.value.replace(/\s+/g,' ').trim();if(!t)return;
+  var day=R.draft.days[d];
+  if(day[k].indexOf(t)<0)day[k].push(t);
+  touch();render();
+  var again=$('x_'+d+'_'+k);if(again)again.focus();
+}
+function onBoardInput(e){
+  var t=e.target,act=t.dataset&&t.dataset.act;if(!act||!R.draft||isPast())return;
+  var day=R.draft.days[+t.dataset.d];
+  if(act==='closedText'){day.closedText=t.value;touch()}
+  else if(act==='lockedText'){day[t.dataset.k]=arr(t.value.split('\n'));touch()}
+}
+function onBoardChange(e){
+  var t=e.target;if(!t.dataset||t.dataset.act!=='closed'||!R.draft||isPast())return;
+  R.draft.days[+t.dataset.d].closed=t.checked;touch();render();
+}
+function onBoardKey(e){
+  if(e.key!=='Enter')return;
+  var t=e.target;if(t.dataset&&t.dataset.act==='xin'){e.preventDefault();addExtra(+t.dataset.d,t.dataset.k)}
+}
+
+/* ---------- save + publish ---------- */
+async function saveWeek(){
+  if(!R.draft||!R.wk||isPast())return;
+  var id=R.wk,days=normDays(R.draft.days);
+  setMsg('saveMsg','שומר…');$('saveBtn').disabled=true;
+  try{
+    /* company / footer / rules come from the week's existing menu, or from the active week's menu */
+    var base=R.pub[id]||(R.cur&&R.pub[R.cur])||{};
+    var menu={start:id,company:base.company||'',footer:base.footer||'',rules:typeof base.rules==='string'?base.rules:DEFAULT_RULES,days:days};
+    var now=new Date().toISOString();
+    var b=R.db.batch();
+    b.set(R.db.doc('restaurant/'+id),{start:id,days:days,published:true,savedAt:now});
+    b.set(R.db.doc('menus/'+id),menu);
+    if(!R.cur||id>R.cur)b.set(R.db.doc('config/current'),{weekId:id});
+    await b.commit();
+    R.dirty=false;
+    setMsg('saveMsg','נשמר ופורסם לעובדים.','ok');
+  }catch(e){
+    setMsg('saveMsg','השמירה נכשלה. בדקו את החיבור ונסו שוב.','err');
+  }
+  render();
+}
+
+/* ---------- calendar: open a new week ---------- */
+function openCal(){
+  var t=new Date();R.cal={y:t.getFullYear(),m:t.getMonth(),pick:null};
+  $('calOv').hidden=false;renderCal();
+}
+function minWeek(){return weekOfDate(new Date())}
+function renderCal(){
+  var y=R.cal.y,m=R.cal.m;
+  $('calTitle').textContent=new Date(y,m,1).toLocaleDateString('he-IL',{month:'long',year:'numeric'});
+  var first=new Date(y,m,1),lead=first.getDay(),n=new Date(y,m+1,0).getDate(),exist={};
+  allWeeks().forEach(function(w){exist[w]=1});
+  var h='<table class="cal"><thead><tr>'+['א','ב','ג','ד','ה','ו','ש'].map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody><tr>';
+  var cell=0;
+  for(var i=0;i<lead;i++){h+='<td></td>';cell++}
+  for(var day=1;day<=n;day++){
+    var dt=new Date(y,m,day),wk=weekOfDate(dt),dow=dt.getDay();
+    var dis=(wk<minWeek()||(R.cur&&wk<R.cur))&&!exist[wk];
+    h+='<td><button type="button" data-w="'+wk+'" class="'+(dow>=5?'we ':'')+(R.cal.pick===wk&&dow<5?'sel ':'')+(exist[wk]?'has':'')+'"'+(dis?' disabled':'')+'>'+day+'</button></td>';
+    cell++;if(cell%7===0&&day<n)h+='</tr><tr>';
+  }
+  while(cell%7!==0){h+='<td></td>';cell++}
+  $('calBox').innerHTML=h+'</tr></tbody></table>';
+  var p=R.cal.pick;
+  $('calOk').disabled=!p;
+  $('calHint').textContent=p?('נבחר שבוע '+weekLbl(p)+(exist[p]?'. השבוע כבר קיים, ויפתח לעריכה.':'.')):'עוד לא נבחר שבוע. נקודה מתחת ליום אומרת שהשבוע שלו כבר נפתח.';
+}
+function calPick(e){
+  var b=e.target.closest('button[data-w]');if(!b||b.disabled)return;
+  R.cal.pick=b.dataset.w;renderCal();
+}
+async function calGo(){
+  var id=R.cal.pick;if(!id)return;
+  $('calOv').hidden=true;
+  selectWeek(id);
+  /* keep the new week as an unpublished draft, so it shows up in the week list. Employees see nothing until "שמירה ופרסום". */
+  if(!R.rest[id]&&!R.pub[id]&&R.draft){
+    try{await R.db.doc('restaurant/'+id).set({start:id,days:normDays(R.draft.days),published:false,savedAt:''})}
+    catch(e){setMsg('saveMsg','לא הצלחתי לפתוח את השבוע. בדקו את החיבור.','err')}
+  }
+}
+
+/* ---------- site manager: the permanent dishes ---------- */
+function renderCat(){
+  var box=$('catEd');
+  if(!R.catDraft)R.catDraft=clone(R.cat);
+  function ta(k,label,locked,key){
+    var on=locked&&!R.catUnl[key];
+    return '<div class="field" style="margin-bottom:12px"><div class="row" style="margin-bottom:6px"><strong>'+label+'</strong>'+(locked?'<span class="lockbadge">'+(on?'נעול':'פתוח לעריכה')+'</span><button type="button" class="ghost sm" data-cact="'+(on?'unlock':'lock')+'" data-key="'+key+'">'+(on?'פתיחה לעריכה':'נעילה')+'</button>':'')+'</div>'+
+      '<textarea data-ck="'+k+'" rows="6"'+(on?' disabled':'')+'>'+esc(R.catDraft[k].join('\n'))+'</textarea></div>';
+  }
+  /* don't rebuild while typing in a list */
+  if(box.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA')return;
+  box.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">'+
+    ta('mains','עיקריות',false)+ta('stews','תבשילים משתנים (כל הימים חוץ משלישי)',false)+ta('sides','תוספות משתנות',false)+
+    ta('salads','סלטים (קבועים בכל יום)',true,'salads')+ta('tueStews','תבשילים קבועים של יום שלישי',true,'tue')+'</div>';
+}
+function onCatInput(e){var t=e.target;if(t.dataset&&t.dataset.ck){R.catDraft[t.dataset.ck]=arr(t.value.split('\n'));setMsg('catMsg','יש שינויים שלא נשמרו.')}}
+function onCatClick(e){
+  var b=e.target.closest('[data-cact]');if(!b)return;
+  R.catUnl[b.dataset.key]=b.dataset.cact==='unlock';
+  var ae=document.activeElement;if(ae&&ae.blur)ae.blur();
+  renderCat();
+}
+async function saveCat(){
+  setMsg('catMsg','שומר…');
+  try{
+    await R.db.doc('config/catalog').set(normCat(R.catDraft));
+    setMsg('catMsg','הרשימות נשמרו. הן יופיעו בשבועות חדשים.','ok');
+  }catch(e){setMsg('catMsg','השמירה נכשלה. בדקו שאתם מחוברים כמנהלת האתר.','err')}
+}
+
+/* ---------- sign-in + data ---------- */
+function roleOf(u){
+  if(!u||!u.email)return null;
+  var em=String(u.email).toLowerCase();
+  if(window.ADMIN_EMAIL&&em===String(window.ADMIN_EMAIL).toLowerCase())return 'admin';
+  if(window.RESTAURANT_EMAIL&&em===String(window.RESTAURANT_EMAIL).toLowerCase())return 'rest';
+  return null;
+}
+function stopData(){R.unsub.forEach(function(f){try{f()}catch(e){}});R.unsub=[];R.started=false}
+function startData(){
+  if(R.started)return;R.started=true;
+  var db=R.db,fail=function(){showErr('אי אפשר לקרוא את הנתונים כרגע.')};
+  R.unsub.push(db.doc('config/catalog').onSnapshot(function(s){
+    R.cat=normCat(s.exists?s.data():null);
+    if(!R.catDraft||!R.catDirty)R.catDraft=clone(R.cat);
+    if(R.draft&&R.draft.isNew&&!R.dirty){loadDraft()}
+    render();
+  },fail));
+  var first=true;
+  R.unsub.push(db.doc('config/current').onSnapshot(function(s){
+    R.cur=s.exists?(s.data().weekId||null):null;
+    if(!R.wk&&R.cur){selectWeek(R.cur)}else render();
+  },fail));
+  R.unsub.push(db.collection('restaurant').limit(200).onSnapshot(function(snap){
+    R.rest={};snap.docs.forEach(function(d){R.rest[d.id]=d.data()});
+    afterWeeks();
+  },fail));
+  R.unsub.push(db.collection('menus').limit(200).onSnapshot(function(snap){
+    R.pub={};snap.docs.forEach(function(d){R.pub[d.id]=d.data()});
+    afterWeeks();
+  },fail));
+}
+function afterWeeks(){
+  if(!R.wk){var w=allWeeks();if(R.cur)R.wk=R.cur;else if(w.length)R.wk=w[w.length-1];if(R.wk){loadDraft();}}
+  else if(!R.dirty)loadDraft();
+  render();
+}
+function showFor(role){
+  R.role=role;
+  $('gate').hidden=!!role;$('main').hidden=!role;$('outBtn').hidden=!role;
+  if(role){showErr('');startData();render()}
+  else{stopData();R.wk=null;R.draft=null;R.dirty=false;R.rest={};R.pub={}}
+}
+var admMode=false;
+function loginMsgFor(code){
+  if(code==='auth/too-many-requests')return 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.';
+  if(code==='auth/network-request-failed')return 'אין חיבור. בדקו את האינטרנט ונסו שוב.';
+  if(code==='auth/invalid-email'||code==='auth/missing-email')return 'דף המסעדה עדיין לא הוגדר באתר.';
+  return 'הסיסמה שגויה.';
+}
+async function login(e){
+  e.preventDefault();
+  var pw=$('pw').value,em=admMode?window.ADMIN_EMAIL:window.RESTAURANT_EMAIL;
+  if(!em){setMsg('loginMsg','דף המסעדה עדיין לא הוגדר באתר.','err');return}
+  if(!pw){setMsg('loginMsg','הקלידו סיסמה.','err');return}
+  setMsg('loginMsg','בודק…');
+  try{await R.auth.signInWithEmailAndPassword(em,pw);$('pw').value='';setMsg('loginMsg','')}
+  catch(err){setMsg('loginMsg',loginMsgFor(err&&err.code),'err')}
+}
+
+function init(){
+  if(!window.firebase||!window.FIREBASE_CONFIG){showErr('אי אפשר להתחבר לנתונים.');$('gate').hidden=true;return}
+  R.db=firebase.firestore();R.auth=firebase.auth();
+  $('loginForm').addEventListener('submit',login);
+  $('admLink').addEventListener('click',function(){
+    admMode=!admMode;
+    $('admLink').textContent=admMode?'חזרה לכניסת מסעדה':'כניסת מנהלת האתר';
+    document.querySelector('#loginForm h2').textContent=admMode?'כניסת מנהלת האתר':'כניסה';
+    setMsg('loginMsg','');$('pw').focus();
+  });
+  $('outBtn').addEventListener('click',function(){R.auth.signOut()});
+  $('prevBtn').addEventListener('click',function(){var w=allWeeks(),i=w.indexOf(R.wk);if(i>0)selectWeek(w[i-1])});
+  $('nextBtn').addEventListener('click',function(){var w=allWeeks(),i=w.indexOf(R.wk);if(i>=0&&i<w.length-1)selectWeek(w[i+1])});
+  $('newBtn').addEventListener('click',openCal);
+  $('calCancel').addEventListener('click',function(){$('calOv').hidden=true});
+  $('calOv').addEventListener('click',function(e){if(e.target===$('calOv'))$('calOv').hidden=true});
+  $('calPrev').addEventListener('click',function(){R.cal.m--;if(R.cal.m<0){R.cal.m=11;R.cal.y--}renderCal()});
+  $('calNext').addEventListener('click',function(){R.cal.m++;if(R.cal.m>11){R.cal.m=0;R.cal.y++}renderCal()});
+  $('calBox').addEventListener('click',calPick);
+  $('calOk').addEventListener('click',calGo);
+  $('saveBtn').addEventListener('click',saveWeek);
+  var bd=$('board');
+  bd.addEventListener('click',onBoardClick);bd.addEventListener('input',onBoardInput);bd.addEventListener('change',onBoardChange);bd.addEventListener('keydown',onBoardKey);
+  $('catEd').addEventListener('input',function(e){R.catDirty=true;onCatInput(e)});
+  $('catEd').addEventListener('click',onCatClick);
+  $('catSave').addEventListener('click',async function(){await saveCat();R.catDirty=false});
+  window.addEventListener('beforeunload',function(e){if(R.dirty){e.preventDefault();e.returnValue=''}});
+  R.auth.onAuthStateChanged(function(u){
+    var role=roleOf(u);
+    if(u&&!role){R.auth.signOut();return} /* a signed-in account that is neither the restaurant nor the manager */
+    showFor(role);
+  });
+}
+init();
+})();
+</script>
+</body>
+</html>
