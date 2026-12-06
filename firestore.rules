@@ -6,16 +6,34 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function isAdmin() {
-      return request.auth != null && request.auth.token.email == 'minerminer404@gmail.com';
+      return request.auth != null && request.auth.token.get('email', '') == 'minerminer404@gmail.com';
     }
 
-    // The restaurant's own sign-in (restaurant.html). Create this user in Firebase console -> Authentication.
+    // The restaurant (restaurant.html) has no account. It signs in anonymously and writes its typed password to
+    // sessions/{uid}, which is accepted only if it equals the password the manager set in secret/restaurant.
+    // Every restaurant write re-checks that the session's password is still the current one.
     function isRestaurant() {
-      return request.auth != null && request.auth.token.email == 'restaurant@lunch.local';
+      return request.auth != null
+        && get(/databases/$(database)/documents/sessions/$(request.auth.uid)).data.pw
+           == get(/databases/$(database)/documents/secret/restaurant).data.pw;
     }
 
     function currentWeek() {
       return get(/databases/$(database)/documents/config/current).data.weekId;
+    }
+
+    // The restaurant's password: only the manager can read or change it.
+    match /secret/{name} {
+      allow read, write: if isAdmin();
+    }
+
+    // The restaurant's sign-in. Nobody can read these back; a write must carry the right password.
+    match /sessions/{uid} {
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['pw', 'at'])
+        && request.resource.data.pw is string
+        && request.resource.data.pw == get(/databases/$(database)/documents/secret/restaurant).data.pw;
+      allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
     // Anyone with the link can read the menus and settings; only the admin can change them.
@@ -33,7 +51,9 @@ service cloud.firestore {
 
     // The restaurant's drafts and its saved weeks; the page publishes them to /menus.
     match /restaurant/{week} {
-      allow read, write: if isAdmin() || (isRestaurant() && week.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}'));
+      // (the path can't be checked on reads: a list query has no single path to match)
+      allow read: if isAdmin() || isRestaurant();
+      allow write: if isAdmin() || (isRestaurant() && week.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}'));
     }
 
     // The restaurant may only move the active week forward.
