@@ -474,7 +474,7 @@ function showFor(role){
   if(role){showErr('');startData();render()}
   else{stopData();R.wk=null;R.draft=null;R.dirty=false;R.rest={};R.pub={}}
 }
-var admMode=false;
+var admMode=false,PW_PREFIX='lunch-';
 function loginMsgFor(code){
   if(code==='auth/too-many-requests')return 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.';
   if(code==='auth/network-request-failed')return 'אין חיבור. בדקו את האינטרנט ונסו שוב.';
@@ -487,7 +487,10 @@ async function login(e){
   if(!em){setMsg('loginMsg','דף המסעדה עדיין לא הוגדר באתר.','err');return}
   if(!pw){setMsg('loginMsg','הקלידו סיסמה.','err');return}
   setMsg('loginMsg','בודק…');
-  try{await R.auth.signInWithEmailAndPassword(em,pw);$('pw').value='';setMsg('loginMsg','')}
+  /* Firebase needs at least 6 characters, so the restaurant's short password gets a fixed prefix before it is sent.
+     The user created in Firebase must have the password PW_PREFIX + the password the restaurant types. */
+  var send=admMode?pw:PW_PREFIX+pw.trim();
+  try{await R.auth.signInWithEmailAndPassword(em,send);$('pw').value='';setMsg('loginMsg','')}
   catch(err){setMsg('loginMsg',loginMsgFor(err&&err.code),'err')}
 }
 

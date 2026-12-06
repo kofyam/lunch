@@ -21,6 +21,7 @@ window.FIREBASE_CONFIG = {
 window.ADMIN_EMAIL = 'minerminer404@gmail.com';
 
 // The restaurant's sign-in email (restaurant.html asks only for the password).
-// Create this user in Firebase console -> Authentication -> Users, with the restaurant's password.
+// Create this user in Firebase console -> Authentication -> Users. Its password is "lunch-" followed by the password the
+// restaurant types (Firebase needs 6+ characters): for the password אלירז, set lunch-אלירז.
 // Must match the email in firestore.rules.
 window.RESTAURANT_EMAIL = 'restaurant@lunch.local';
