@@ -49,30 +49,53 @@ button{font:inherit;cursor:pointer}
 .weeknav .lbl{font-family:var(--font-display);font-size:22px;flex:1 1 180px;text-align:center}
 .pubstate{font-weight:600;margin:0 0 12px}
 
-.scroll{overflow-x:auto}
-.grid{border-collapse:collapse;width:100%;min-width:860px;table-layout:fixed}
-.grid th.day{background:var(--gold);color:var(--gold-ink);padding:8px 6px;border:1px solid var(--line);font-weight:700;font-size:17px;vertical-align:top}
-.grid th.day.off{background:var(--off);color:var(--muted)}
-.grid th .dd{font-weight:600;font-size:15px;opacity:.85}
-.grid th label.cl{display:flex;gap:6px;align-items:center;justify-content:center;font-weight:400;font-size:14px;margin:6px 0 0}
-.grid th input[type=text]{margin-top:6px;font-size:14px;padding:6px 8px}
-.grid td.sec{background:var(--cream);color:var(--navy);font-weight:700;padding:6px 10px;border:1px solid var(--line)}
-.grid td.sec .secrow{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
-.grid td.cell{border:1px solid var(--line);padding:6px;vertical-align:top;overflow-wrap:anywhere}
-.grid td.closed{background:var(--off);border:1px solid var(--line)}
-.dish{display:block;width:100%;text-align:center;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);padding:6px 4px;margin:0 0 4px;font-size:14px;line-height:1.2}
+.grid{border-collapse:separate;border-spacing:6px 0;width:100%;table-layout:fixed}
+.grid th.day{background:var(--gold);color:var(--gold-ink);padding:8px 3px;border:1px solid var(--navy);border-radius:10px 10px 0 0;font-weight:700;font-size:16px;vertical-align:top}
+.grid th.day.off{background:var(--off);color:var(--muted);border-color:var(--line)}
+.grid th .dn,.grid th .dd{display:block}
+.grid th .dd{font-weight:600;font-size:13px;opacity:.85}
+.closebtn{margin-top:6px;width:100%;font-size:12px;line-height:1.2;padding:5px 2px;border:1px solid rgba(255,255,255,.65);border-radius:6px;background:transparent;color:inherit}
+.closebtn.on{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.closebtn:disabled{opacity:.5;cursor:default}
+.grid td.sec{background:var(--cream);color:var(--navy);font-weight:700;text-align:center;padding:7px 4px;border:1px solid var(--line);border-radius:8px}
+.grid td.cell{border:1px solid var(--navy);border-top:0;padding:0;vertical-align:top;overflow-wrap:anywhere;background:var(--surface)}
+.grid td.closed{background:var(--off);border:1px solid var(--navy);border-top:0}
+.grid td.lockrow,.grid td.edrow,.grid td.addrow,.grid td.closedrow{padding:6px 0}
+.secrow{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:14px}
+.dish{display:block;width:100%;min-height:44px;padding:8px 3px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);text-align:center;font:inherit;font-size:14px;line-height:1.2;cursor:pointer}
+.dish:last-child{border-bottom:0}
 .dish:hover:not(:disabled){background:var(--cream)}
-.dish.on,.dish.on:hover{background:var(--pick);color:var(--pick-ink);border-color:var(--pick);font-weight:700}
-.dish.on::before{content:"\2713\00a0"}
-.dish:disabled{cursor:default}
-.xrow{display:flex;gap:4px;align-items:stretch;margin:0 0 4px}
-.xrow .dish{margin:0;flex:1 1 auto;cursor:default}
-.xrow .xdel{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:0 8px;color:var(--danger)}
-.add{display:flex;gap:4px;margin-top:6px}
-.add input{padding:6px 8px;font-size:14px;min-width:0}
-.add button{flex:0 0 auto;padding:6px 10px;font-size:14px}
+div.dish,.dish:disabled{cursor:default}
+div.dish:hover{background:transparent}
+.dish.on,.dish.on:hover{background:var(--pick);color:var(--pick-ink);font-weight:700;box-shadow:inset 0 0 0 2px var(--pick-edge)}
+.dish.xd::after{content:" \2715";opacity:.55;font-weight:400}
+@media (min-width:761px){.dish.on::before{content:"\2713\00a0"}}
 .lockbadge{font-weight:400;font-size:13px;color:var(--muted)}
-.cellhelp{font-size:13px;color:var(--muted);margin:2px 0 0;text-align:center}
+.cellhelp{font-size:12px;color:var(--muted);margin:6px 0;text-align:center}
+.addbox label{font-size:14px;margin:0 0 4px}
+.addln{display:flex;gap:6px}
+.addln input{flex:1 1 auto;min-width:0}
+.adddays{display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap}
+.adddays .lbl2{font-size:13px;color:var(--muted)}
+.dchip{width:40px;height:40px;border:1px solid var(--navy);border-radius:50%;background:var(--surface);color:var(--navy);font-weight:700;font-size:15px;padding:0}
+.dchip.on{background:var(--pick);border-color:var(--pick-edge);box-shadow:inset 0 0 0 2px var(--pick-edge)}
+.dchip:disabled{opacity:.3;cursor:not-allowed}
+.edgrid,.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.edl{font-size:13px;margin:0 0 3px}
+.newrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+@media (max-width:760px){
+  body{padding:10px 8px 32px}
+  .card{padding:10px}
+  h1{font-size:22px}
+  .weeknav .lbl{font-size:18px;order:-1;flex:1 1 100%}
+  .weeknav .ghost{flex:1 1 40%}
+  .grid{border-spacing:3px 0}
+  .grid th.day{font-size:13px;padding:6px 1px;border-radius:8px 8px 0 0}
+  .grid th .dd{font-size:11px}
+  .closebtn{font-size:10.5px;padding:4px 1px}
+  .grid td.sec{font-size:13px}
+  .dish{font-size:12.5px;min-height:42px;padding:5px 2px}
+}
 
 /* calendar */
 .overlay{position:fixed;inset:0;background:rgba(15,26,46,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
@@ -117,7 +140,10 @@ button{font:inherit;cursor:pointer}
         <button class="ghost" id="prevBtn" type="button">→ שבוע קודם</button>
         <div class="lbl" id="weekLbl"></div>
         <button class="ghost" id="nextBtn" type="button">שבוע הבא ←</button>
-        <button class="primary" id="newBtn" type="button">פתיחת שבוע חדש</button>
+      </div>
+      <div class="newrow">
+        <button class="primary" id="newBtn" type="button">פתיחת שבוע הבא</button>
+        <button class="ghost" id="calBtn" type="button">בחירת שבוע אחר מלוח שנה</button>
       </div>
       <p class="pubstate" id="pubState"></p>
       <div id="board"></div>
@@ -184,7 +210,7 @@ function weekLbl(id){var a=addDays(id,0),b=addDays(id,4);return a?fmt(a)+' - '+f
 /* ---------- state ---------- */
 var R={db:null,auth:null,role:null,cat:{mains:[],salads:[],stews:[],sides:[],tueStews:[]},cur:null,
   rest:{},pub:{},wk:null,draft:null,dirty:false,unl:{salads:false,tue:false},unsub:[],started:false,
-  catDraft:null,catUnl:{salads:false,tue:false},
+  catDraft:null,catUnl:{salads:false,tue:false},addSel:{},xval:{},xmsg:{},
   cal:{y:0,m:0,pick:null}};
 
 function setMsg(id,t,k){var e=$(id);e.textContent=t||'';e.className='msg'+(k?' '+k:'')}
@@ -212,7 +238,7 @@ function allWeeks(){
 function isPast(){return !!(R.cur&&R.wk&&R.wk<R.cur)}
 
 function selectWeek(id){
-  R.wk=id;R.dirty=false;R.unl={salads:false,tue:false};setMsg('saveMsg','');
+  R.wk=id;R.dirty=false;R.unl={salads:false,tue:false};R.addSel={};R.xval={};R.xmsg={};setMsg('saveMsg','');
   loadDraft();render();
 }
 function loadDraft(){
@@ -230,6 +256,7 @@ function render(){
   $('prevBtn').disabled=!(ix>0);$('nextBtn').disabled=!(ix>=0&&ix<weeks.length-1);
   var past=isPast();
   $('saveBtn').disabled=!R.draft||past;
+  $('newBtn').textContent='פתיחת שבוע הבא ('+weekLbl(nextWeekId())+')';
   var ps='';
   if(R.draft){
     if(past)ps='שבוע קודם. אפשר לצפות בו אבל לא לשנות אותו.';
@@ -244,49 +271,73 @@ function render(){
 }
 function boardHTML(){
   var d=R.draft,ro=isPast();
-  var h='<div class="scroll"><table class="grid"><thead><tr>';
+  var h='<table class="grid"><thead><tr>';
   d.days.forEach(function(x,i){
-    h+='<th class="day'+(x.closed?' off':'')+'">'+DAYN[i]+' <span class="dd">'+fmt(addDays(R.wk,i))+'</span>'+
-      '<label class="cl"><input type="checkbox" data-act="closed" data-d="'+i+'"'+(x.closed?' checked':'')+(ro?' disabled':'')+'> אין הזמנות</label>'+
-      (x.closed?'<input type="text" data-act="closedText" data-d="'+i+'" value="'+esc(x.closedText)+'" placeholder="הודעה במקום התפריט" aria-label="הודעה ליום '+DAYN[i]+'"'+(ro?' disabled':'')+'>':'')+'</th>';
+    h+='<th class="day'+(x.closed?' off':'')+'"><span class="dn">'+DAYN[i]+'</span><span class="dd">'+fmt(addDays(R.wk,i))+'</span>'+
+      '<button type="button" class="closebtn'+(x.closed?' on':'')+'" data-act="closed" data-d="'+i+'" aria-pressed="'+x.closed+'"'+(ro?' disabled':'')+'>'+(x.closed?'פתיחת היום':'אין הזמנות')+'</button></th>';
   });
   h+='</tr></thead><tbody>';
+  var cl=d.days.map(function(x,i){return x.closed?i:-1}).filter(function(i){return i>=0});
+  if(cl.length){
+    h+='<tr><td colspan="5" class="closedrow"><div class="cgrid">'+cl.map(function(i){
+      return '<div><label class="edl" for="ct_'+i+'">הודעה ליום '+DAYN[i]+'</label><input type="text" id="ct_'+i+'" data-act="closedText" data-d="'+i+'" value="'+esc(d.days[i].closedText)+'" placeholder="למשל: חג"'+(ro?' disabled':'')+'></div>';
+    }).join('')+'</div></td></tr>';
+  }
   SECS.forEach(function(s){
-    var k=s[0];
-    /* section header: the salads and Tuesday's stews are fixed, so they have a lock button */
-    var lockBtn=k==='salads'?lockCtl('salads','הסלטים'):(k==='stews'?lockCtl('tue','התבשילים הקבועים של יום שלישי'):'');
-    h+='<tr><td class="sec" colspan="5"><div class="secrow">'+s[1]+lockBtn+'</div></td></tr><tr>';
+    var k=s[0],lk=k==='salads'?'salads':(k==='stews'?'tue':null);
+    h+='<tr><td class="sec" colspan="5">'+s[1]+'</td></tr>';
+    /* the salads and Tuesday's stews are fixed: locked, with a button to open them for editing */
+    if(lk)h+='<tr><td class="lockrow" colspan="5">'+lockCtl(lk,k==='salads'?'הסלטים הקבועים':'התבשילים הקבועים של יום שלישי')+'</td></tr>';
+    h+='<tr>';
     d.days.forEach(function(x,i){
       if(x.closed){h+='<td class="closed"></td>';return}
       h+='<td class="cell">'+cellHTML(x,k,i,ro)+'</td>';
     });
     h+='</tr>';
+    if(lk&&R.unl[lk]&&!ro)h+='<tr><td class="edrow" colspan="5">'+lockedEditor(k,lk)+'</td></tr>';
+    if(!lk||k==='stews'){ if(!ro)h+='<tr><td class="addrow" colspan="5">'+addRowHTML(k)+'</td></tr>'; }
   });
-  return h+'</tbody></table></div>';
+  return h+'</tbody></table>';
 }
 function lockCtl(key,what){
   var on=R.unl[key];
-  return '<span class="lockbadge">'+what+': '+(on?'פתוח לעריכה':'נעול')+'</span><button type="button" class="ghost sm" data-act="'+(on?'lock':'unlock')+'" data-key="'+key+'"'+(isPast()?' disabled':'')+'>'+(on?'נעילה':'פתיחה לעריכה')+'</button>';
+  return '<div class="secrow"><span class="lockbadge">'+what+': '+(on?'פתוח לעריכה':'נעול')+'</span><button type="button" class="ghost sm" data-act="'+(on?'lock':'unlock')+'" data-key="'+key+'"'+(isPast()?' disabled':'')+'>'+(on?'נעילה':'פתיחה לעריכה')+'</button></div>';
+}
+function lockedEditor(k,lk){
+  var days=lk==='tue'?[TUE]:[0,1,2,3,4];
+  return '<div class="edgrid">'+days.map(function(i){
+    return '<div><label class="edl" for="le_'+k+i+'">'+DAYN[i]+'</label><textarea id="le_'+k+i+'" data-act="lockedText" data-d="'+i+'" data-k="'+k+'" rows="5">'+esc(R.draft.days[i][k].join('\n'))+'</textarea></div>';
+  }).join('')+'</div><p class="cellhelp">מנה בכל שורה. אחרי העריכה לחצו "נעילה".</p>';
 }
 function cellHTML(day,k,i,ro){
   var lk=lockKey(k,i),list=day[k];
   if(lk){
-    if(R.unl[lk]&&!ro){
-      return '<textarea data-act="lockedText" data-d="'+i+'" data-k="'+k+'" rows="6" aria-label="'+esc(SECS.filter(function(s){return s[0]===k})[0][1])+' ליום '+DAYN[i]+'">'+esc(list.join('\n'))+'</textarea><p class="cellhelp">מנה בכל שורה</p>';
-    }
-    return list.length?list.map(function(t){return '<div class="dish on">'+esc(t)+'</div>'}).join(''):'<p class="cellhelp">אין מנות</p>';
+    if(R.unl[lk]&&!ro)return '<p class="cellhelp">בעריכה</p>';
+    return list.length?list.map(function(t){return '<div class="dish on">'+esc(t)+'</div>'}).join(''):'<p class="cellhelp">אין</p>';
   }
   var cat=catList(k,i),h='';
   cat.forEach(function(t,ci){
     var on=list.indexOf(t)>=0;
     h+='<button type="button" class="dish'+(on?' on':'')+'" data-act="tog" data-d="'+i+'" data-k="'+k+'" data-c="'+ci+'" aria-pressed="'+on+'"'+(ro?' disabled':'')+'>'+esc(t)+'</button>';
   });
-  var extras=list.filter(function(t){return cat.indexOf(t)<0});
-  extras.forEach(function(t,xi){
-    h+='<div class="xrow"><div class="dish on">'+esc(t)+'</div>'+(ro?'':'<button type="button" class="xdel" data-act="delx" data-d="'+i+'" data-k="'+k+'" data-x="'+xi+'" aria-label="הסרת '+esc(t)+'">✕</button>')+'</div>';
+  /* dishes typed in by the restaurant: yellow, tap to remove */
+  list.filter(function(t){return cat.indexOf(t)<0}).forEach(function(t,xi){
+    h+=ro?'<div class="dish on">'+esc(t)+'</div>':'<button type="button" class="dish on xd" data-act="delx" data-d="'+i+'" data-k="'+k+'" data-x="'+xi+'" aria-label="הסרת '+esc(t)+'">'+esc(t)+'</button>';
   });
-  if(!ro)h+='<div class="add"><input type="text" id="x_'+i+'_'+k+'" data-act="xin" data-d="'+i+'" data-k="'+k+'" maxlength="60" placeholder="מנה נוספת" aria-label="הוספת מנה ל'+esc(SECS.filter(function(s){return s[0]===k})[0][1])+' ביום '+DAYN[i]+'"><button type="button" class="ghost" data-act="addx" data-d="'+i+'" data-k="'+k+'">הוספה</button></div>';
+  if(!h)h='<p class="cellhelp">אין</p>';
   return h;
+}
+/* one "extra dish" form per section: type the dish, pick the days it is served */
+function addRowHTML(k){
+  var sel=R.addSel[k]||{},label=SECS.filter(function(s){return s[0]===k})[0][1],m=R.xmsg[k]||'';
+  var chips=DAYN.map(function(n,i){
+    var off=R.draft.days[i].closed||(k==='stews'&&i===TUE);
+    return '<button type="button" class="dchip'+(sel[i]&&!off?' on':'')+'" data-act="xday" data-k="'+k+'" data-d="'+i+'" aria-pressed="'+!!(sel[i]&&!off)+'" aria-label="יום '+n+'"'+(off?' disabled':'')+'>'+['א','ב','ג','ד','ה'][i]+'</button>';
+  }).join('');
+  return '<div class="addbox"><label for="x_'+k+'">מנה נוספת ב'+label+'</label>'+
+    '<div class="addln"><input type="text" id="x_'+k+'" data-act="xin" data-k="'+k+'" maxlength="60" placeholder="הקלידו שם מנה" value="'+esc(R.xval[k]||'')+'"><button type="button" class="ghost" data-act="addx" data-k="'+k+'">הוספה</button></div>'+
+    '<div class="adddays" role="group" aria-label="באילו ימים"><span class="lbl2">בימים:</span>'+chips+'</div>'+
+    (m?'<p class="msg err" style="margin:6px 0 0">'+esc(m)+'</p>':'')+'</div>';
 }
 
 /* ---------- editing the week ---------- */
@@ -298,8 +349,12 @@ function rebuild(day,k,i,on,extras){
 }
 function onBoardClick(e){
   var b=e.target.closest('[data-act]');if(!b||!R.draft||isPast())return;
-  var act=b.dataset.act,d=+b.dataset.d,k=b.dataset.k,day=R.draft.days[d];
+  var act=b.dataset.act,d=+b.dataset.d,k=b.dataset.k;
   if(act==='unlock'||act==='lock'){R.unl[b.dataset.key]=act==='unlock';render();return}
+  if(act==='xday'){var m=R.addSel[k]||(R.addSel[k]={});m[d]=!m[d];R.xmsg[k]='';render();return}
+  if(act==='addx'){addExtra(k);return}
+  var day=R.draft.days[d];
+  if(act==='closed'){day.closed=!day.closed;touch();render();return}
   if(act==='tog'){
     var cat=catList(k,d),t=cat[+b.dataset.c],on={};
     day[k].forEach(function(x){on[x]=1});
@@ -312,29 +367,27 @@ function onBoardClick(e){
     var gone=ex[+b.dataset.x];day[k]=day[k].filter(function(x){return x!==gone});
     touch();render();return;
   }
-  if(act==='addx')addExtra(d,k);
 }
-function addExtra(d,k){
-  var inp=$('x_'+d+'_'+k);if(!inp)return;
-  var t=inp.value.replace(/\s+/g,' ').trim();if(!t)return;
-  var day=R.draft.days[d];
-  if(day[k].indexOf(t)<0)day[k].push(t);
+function addExtra(k){
+  var inp=$('x_'+k),t=((inp&&inp.value)||R.xval[k]||'').replace(/\s+/g,' ').trim(),sel=R.addSel[k]||{};
+  var days=[0,1,2,3,4].filter(function(i){return sel[i]&&!R.draft.days[i].closed&&!(k==='stews'&&i===TUE)});
+  if(!t){R.xmsg[k]='הקלידו שם מנה.';render();return}
+  if(!days.length){R.xmsg[k]='סמנו באילו ימים להוסיף אותה.';render();return}
+  days.forEach(function(i){var l=R.draft.days[i][k];if(l.indexOf(t)<0)l.push(t)});
+  R.xval[k]='';R.xmsg[k]='';
   touch();render();
-  var again=$('x_'+d+'_'+k);if(again)again.focus();
+  var again=$('x_'+k);if(again)again.focus();
 }
 function onBoardInput(e){
   var t=e.target,act=t.dataset&&t.dataset.act;if(!act||!R.draft||isPast())return;
+  if(act==='xin'){R.xval[t.dataset.k]=t.value;return}
   var day=R.draft.days[+t.dataset.d];
   if(act==='closedText'){day.closedText=t.value;touch()}
   else if(act==='lockedText'){day[t.dataset.k]=arr(t.value.split('\n'));touch()}
 }
-function onBoardChange(e){
-  var t=e.target;if(!t.dataset||t.dataset.act!=='closed'||!R.draft||isPast())return;
-  R.draft.days[+t.dataset.d].closed=t.checked;touch();render();
-}
 function onBoardKey(e){
   if(e.key!=='Enter')return;
-  var t=e.target;if(t.dataset&&t.dataset.act==='xin'){e.preventDefault();addExtra(+t.dataset.d,t.dataset.k)}
+  var t=e.target;if(t.dataset&&t.dataset.act==='xin'){e.preventDefault();addExtra(t.dataset.k)}
 }
 
 /* ---------- save + publish ---------- */
@@ -390,8 +443,13 @@ function calPick(e){
   var b=e.target.closest('button[data-w]');if(!b||b.disabled)return;
   R.cal.pick=b.dataset.w;renderCal();
 }
-async function calGo(){
-  var id=R.cal.pick;if(!id)return;
+/* the week after the latest one that exists (or the coming working week, if none): Sunday to Thursday */
+function nextWeekId(){
+  var w=allWeeks(),base=weekOfDate(new Date()),n=w.length?iso(addDays(w[w.length-1],7)):base;
+  return n<base?base:n;
+}
+async function openWeek(id){
+  if(!id)return;
   $('calOv').hidden=true;
   selectWeek(id);
   /* keep the new week as an unpublished draft, so it shows up in the week list. Employees see nothing until "שמירה ופרסום". */
@@ -400,6 +458,7 @@ async function calGo(){
     catch(e){setMsg('saveMsg','לא הצלחתי לפתוח את השבוע. בדקו את החיבור.','err')}
   }
 }
+function calGo(){openWeek(R.cal.pick)}
 
 /* ---------- site manager: the permanent dishes ---------- */
 function renderCat(){
@@ -524,7 +583,8 @@ function init(){
   $('outBtn').addEventListener('click',logout);
   $('prevBtn').addEventListener('click',function(){var w=allWeeks(),i=w.indexOf(R.wk);if(i>0)selectWeek(w[i-1])});
   $('nextBtn').addEventListener('click',function(){var w=allWeeks(),i=w.indexOf(R.wk);if(i>=0&&i<w.length-1)selectWeek(w[i+1])});
-  $('newBtn').addEventListener('click',openCal);
+  $('newBtn').addEventListener('click',function(){openWeek(nextWeekId())});
+  $('calBtn').addEventListener('click',openCal);
   $('calCancel').addEventListener('click',function(){$('calOv').hidden=true});
   $('calOv').addEventListener('click',function(e){if(e.target===$('calOv'))$('calOv').hidden=true});
   $('calPrev').addEventListener('click',function(){R.cal.m--;if(R.cal.m<0){R.cal.m=11;R.cal.y--}renderCal()});
@@ -533,7 +593,7 @@ function init(){
   $('calOk').addEventListener('click',calGo);
   $('saveBtn').addEventListener('click',saveWeek);
   var bd=$('board');
-  bd.addEventListener('click',onBoardClick);bd.addEventListener('input',onBoardInput);bd.addEventListener('change',onBoardChange);bd.addEventListener('keydown',onBoardKey);
+  bd.addEventListener('click',onBoardClick);bd.addEventListener('input',onBoardInput);bd.addEventListener('keydown',onBoardKey);
   $('catEd').addEventListener('input',function(e){R.catDirty=true;onCatInput(e)});
   $('catEd').addEventListener('click',onCatClick);
   $('catSave').addEventListener('click',async function(){await saveCat();R.catDirty=false});
