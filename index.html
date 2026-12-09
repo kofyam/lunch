@@ -978,7 +978,10 @@ function bind(){
   $('tabOrder').addEventListener('click',function(){location.hash='order'});
   $('tabAdmin').addEventListener('click',function(){location.hash='admin'});
   $('tabRest').addEventListener('click',function(){location.hash='restaurant'});
-  window.addEventListener('hashchange',function(){setView(viewOf(location.hash))});
+  /* opened through the restaurant link (#restaurant): the restaurant sees only its own page, without the employees' and manager's tabs */
+  var restOnly=location.hash==='#restaurant';
+  if(restOnly)document.querySelector('.tabs').style.display='none';
+  window.addEventListener('hashchange',function(){setView(restOnly?'rest':viewOf(location.hash))});
   $('wkPrev').addEventListener('click',function(){stepWeek(-1)});$('wkNext').addEventListener('click',function(){stepWeek(1)});
   $('orderBoard').addEventListener('click',function(e){
     var b=e.target.closest('button.pick');if(!b)return;

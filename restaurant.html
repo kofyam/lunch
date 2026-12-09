@@ -250,9 +250,9 @@ function loadDraft(){
   if(R.rest[id])R.draft={days:normDays(R.rest[id].days),published:!!R.rest[id].published,savedAt:R.rest[id].savedAt||''};
   else if(R.pub[id])R.draft={days:normDays(R.pub[id].days),published:true,savedAt:''}; /* a week made with the old manager page */
   else R.draft={days:freshDays(),published:false,savedAt:'',isNew:true};
-  /* an unpublished draft opened before the fixed stews existed: fill Tuesday's stews in (not saved until "שמירה ופרסום") */
+  /* an unpublished draft opened before the fixed stews existed: fill the missing fixed Tuesday stews in (not saved until "שמירה ופרסום") */
   var t=R.draft.days[TUE];
-  if(!R.draft.published&&!isPast()&&t&&!t.closed&&!t.stews.length)t.stews=R.cat.tueStews.slice();
+  if(!R.draft.published&&!isPast()&&t&&!t.closed)R.cat.tueStews.forEach(function(x){if(t.stews.indexOf(x)<0)t.stews.push(x)});
 }
 
 /* ---------- rendering ---------- */
