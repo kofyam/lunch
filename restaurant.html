@@ -209,7 +209,9 @@ function weekOfDate(d){var s=parseD(sundayOf(d));if(d.getDay()>=5)s.setDate(s.ge
 function weekLbl(id){var a=addDays(id,0),b=addDays(id,4);return a?fmt(a)+' - '+fmt(b):''}
 
 /* ---------- state ---------- */
-var R={db:null,auth:null,role:null,cat:{mains:[],salads:[],stews:[],sides:[],tueStews:[]},cur:null,
+/* Tuesday's fixed stews: used whenever the catalog has none saved */
+var DEF_TUE=['קוסקוס עם מפרום','קוסקוס עם טבחה שעועית, בשר ותפוח אדמה','קוסקוס עם עוף, ירקות ואפונה'];
+var R={db:null,auth:null,role:null,cat:{mains:[],salads:[],stews:[],sides:[],tueStews:DEF_TUE.slice()},cur:null,
   rest:{},pub:{},wk:null,draft:null,dirty:false,unl:{salads:false,tue:false},unsub:[],started:false,
   catDraft:null,catUnl:{salads:false,tue:false},addSel:{},xval:{},xmsg:{},
   cal:{y:0,m:0,pick:null}};
@@ -218,8 +220,6 @@ function setMsg(id,t,k){var e=$(id);e.textContent=t||'';e.className='msg'+(k?' '
 function showErr(t){var e=$('err');e.hidden=!t;e.textContent=t||''}
 
 /* ---------- catalog + drafts ---------- */
-/* Tuesday's fixed stews: used whenever the catalog has none saved */
-var DEF_TUE=['קוסקוס עם מפרום','קוסקוס עם טבחה שעועית, בשר ותפוח אדמה','קוסקוס עם עוף, ירקות ואפונה'];
 function normCat(d){d=d||{};var t=arr(d.tueStews);return {mains:arr(d.mains),salads:arr(d.salads),stews:arr(d.stews),sides:arr(d.sides),tueStews:t.length?t:DEF_TUE.slice()}}
 function catList(k,i){return k==='stews'&&i===TUE?R.cat.tueStews:R.cat[k]}
 function lockKey(k,i){return k==='salads'?'salads':(k==='stews'&&i===TUE?'tue':null)}
@@ -250,9 +250,12 @@ function loadDraft(){
   if(R.rest[id])R.draft={days:normDays(R.rest[id].days),published:!!R.rest[id].published,savedAt:R.rest[id].savedAt||''};
   else if(R.pub[id])R.draft={days:normDays(R.pub[id].days),published:true,savedAt:''}; /* a week made with the old manager page */
   else R.draft={days:freshDays(),published:false,savedAt:'',isNew:true};
-  /* an unpublished draft opened before the fixed stews existed: fill the missing fixed Tuesday stews in (not saved until "שמירה ופרסום") */
+  /* Tuesday's fixed stews must always be there: add the missing ones to a week that isn't past. Nothing reaches the employees until "שמירה ופרסום" */
   var t=R.draft.days[TUE];
-  if(!R.draft.published&&!isPast()&&t&&!t.closed)R.cat.tueStews.forEach(function(x){if(t.stews.indexOf(x)<0)t.stews.push(x)});
+  if(!isPast()&&t&&!t.closed){
+    if(!R.draft.published)R.cat.tueStews.forEach(function(x){if(t.stews.indexOf(x)<0)t.stews.push(x)});
+    else if(!t.stews.length){t.stews=R.cat.tueStews.slice();R.dirty=true;setMsg('saveMsg','התבשילים הקבועים של יום שלישי נוספו לשבוע הזה. לחצו "שמירה ופרסום" כדי שהעובדים יראו אותם.')}
+  }
 }
 
 /* ---------- rendering ---------- */
