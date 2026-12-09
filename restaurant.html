@@ -511,7 +511,7 @@ function startData(){
   R.unsub.push(db.doc('config/catalog').onSnapshot(function(s){
     R.cat=normCat(s.exists?s.data():null);
     if(!R.catDraft||!R.catDirty)R.catDraft=clone(R.cat);
-    if(R.draft&&R.draft.isNew&&!R.dirty){loadDraft()}
+    if(R.draft&&!R.dirty){loadDraft()}
     render();
   },fail));
   var first=true;
