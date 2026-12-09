@@ -144,7 +144,6 @@ div.dish:hover{background:transparent}
         <button class="ghost" id="nextBtn" type="button">שבוע הבא ←</button>
       </div>
       <div class="newrow">
-        <button class="primary" id="newBtn" type="button">פתיחת שבוע הבא</button>
         <button class="ghost" id="calBtn" type="button">בחירת שבוע אחר מלוח שנה</button>
       </div>
       <p class="pubstate" id="pubState"></p>
@@ -258,7 +257,6 @@ function render(){
   $('prevBtn').disabled=!(ix>0);$('nextBtn').disabled=!(ix>=0&&ix<weeks.length-1);
   var past=isPast();
   $('saveBtn').disabled=!R.draft||past;
-  $('newBtn').textContent='פתיחת שבוע הבא ('+weekLbl(nextWeekId())+')';
   var ps='';
   if(R.draft){
     if(past)ps='שבוע קודם. אפשר לצפות בו אבל לא לשנות אותו.';
@@ -585,7 +583,6 @@ function init(){
   $('outBtn').addEventListener('click',logout);
   $('prevBtn').addEventListener('click',function(){var w=allWeeks(),i=w.indexOf(R.wk);if(i>0)selectWeek(w[i-1])});
   $('nextBtn').addEventListener('click',function(){var w=allWeeks(),i=w.indexOf(R.wk);if(i>=0&&i<w.length-1)selectWeek(w[i+1])});
-  $('newBtn').addEventListener('click',function(){openWeek(nextWeekId())});
   $('calBtn').addEventListener('click',openCal);
   $('calCancel').addEventListener('click',function(){$('calOv').hidden=true});
   $('calOv').addEventListener('click',function(e){if(e.target===$('calOv'))$('calOv').hidden=true});
