@@ -218,7 +218,9 @@ function setMsg(id,t,k){var e=$(id);e.textContent=t||'';e.className='msg'+(k?' '
 function showErr(t){var e=$('err');e.hidden=!t;e.textContent=t||''}
 
 /* ---------- catalog + drafts ---------- */
-function normCat(d){d=d||{};return {mains:arr(d.mains),salads:arr(d.salads),stews:arr(d.stews),sides:arr(d.sides),tueStews:arr(d.tueStews)}}
+/* Tuesday's fixed stews: used whenever the catalog has none saved */
+var DEF_TUE=['קוסקוס עם מפרום','קוסקוס עם טבחה שעועית, בשר ותפוח אדמה','קוסקוס עם עוף, ירקות ואפונה'];
+function normCat(d){d=d||{};var t=arr(d.tueStews);return {mains:arr(d.mains),salads:arr(d.salads),stews:arr(d.stews),sides:arr(d.sides),tueStews:t.length?t:DEF_TUE.slice()}}
 function catList(k,i){return k==='stews'&&i===TUE?R.cat.tueStews:R.cat[k]}
 function lockKey(k,i){return k==='salads'?'salads':(k==='stews'&&i===TUE?'tue':null)}
 function normDays(days){
@@ -248,6 +250,9 @@ function loadDraft(){
   if(R.rest[id])R.draft={days:normDays(R.rest[id].days),published:!!R.rest[id].published,savedAt:R.rest[id].savedAt||''};
   else if(R.pub[id])R.draft={days:normDays(R.pub[id].days),published:true,savedAt:''}; /* a week made with the old manager page */
   else R.draft={days:freshDays(),published:false,savedAt:'',isNew:true};
+  /* an unpublished draft opened before the fixed stews existed: fill Tuesday's stews in (not saved until "שמירה ופרסום") */
+  var t=R.draft.days[TUE];
+  if(!R.draft.published&&!isPast()&&t&&!t.closed&&!t.stews.length)t.stews=R.cat.tueStews.slice();
 }
 
 /* ---------- rendering ---------- */
