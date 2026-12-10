@@ -211,17 +211,23 @@ function weekLbl(id){var a=addDays(id,0),b=addDays(id,4);return a?fmt(a)+' - '+f
 /* ---------- state ---------- */
 /* Tuesday's fixed stews: used whenever the catalog has none saved */
 var DEF_TUE=['קוסקוס עם מפרום','קוסקוס עם טבחה שעועית, בשר ותפוח אדמה','קוסקוס עם עוף, ירקות ואפונה'];
-var R={db:null,auth:null,role:null,cat:{mains:[],salads:[],stews:[],sides:[],tueStews:DEF_TUE.slice()},cur:null,
+var R={db:null,auth:null,role:null,cat:{mains:[],fixedMains:[],salads:[],stews:[],sides:[],tueStews:DEF_TUE.slice()},cur:null,
   rest:{},pub:{},wk:null,draft:null,dirty:false,unl:{salads:false,tue:false},unsub:[],started:false,
-  catDraft:null,catUnl:{salads:false,tue:false},addSel:{},xval:{},xmsg:{},
+  catDraft:null,catUnl:{salads:false,tue:false,fixed:false},addSel:{},xval:{},xmsg:{},
   cal:{y:0,m:0,pick:null}};
 
 function setMsg(id,t,k){var e=$(id);e.textContent=t||'';e.className='msg'+(k?' '+k:'')}
 function showErr(t){var e=$('err');e.hidden=!t;e.textContent=t||''}
 
 /* ---------- catalog + drafts ---------- */
-function normCat(d){d=d||{};var t=arr(d.tueStews);return {mains:arr(d.mains),salads:arr(d.salads),stews:arr(d.stews),sides:arr(d.sides),tueStews:t.length?t:DEF_TUE.slice()}}
+function normCat(d){d=d||{};var t=arr(d.tueStews);return {mains:arr(d.mains),fixedMains:arr(d.fixedMains),salads:arr(d.salads),stews:arr(d.stews),sides:arr(d.sides),tueStews:t.length?t:DEF_TUE.slice()}}
 function catList(k,i){return k==='stews'&&i===TUE?R.cat.tueStews:R.cat[k]}
+/* the fixed dishes at the bottom of the mains (the sandwiches and the baguette): always on, never editable here, always last */
+function isFixedMain(t){return R.cat.fixedMains.indexOf(t)>=0}
+function orderMains(day){
+  var rest=day.mains.filter(function(t){return !isFixedMain(t)});
+  day.mains=rest.concat(R.cat.fixedMains);
+}
 function lockKey(k,i){return k==='salads'?'salads':(k==='stews'&&i===TUE?'tue':null)}
 function normDays(days){
   var out=[];
@@ -230,7 +236,7 @@ function normDays(days){
 }
 function freshDays(){
   var d=normDays(null);
-  d.forEach(function(x,i){x.salads=R.cat.salads.slice();if(i===TUE)x.stews=R.cat.tueStews.slice()});
+  d.forEach(function(x,i){x.salads=R.cat.salads.slice();x.mains=R.cat.fixedMains.slice();if(i===TUE)x.stews=R.cat.tueStews.slice()});
   return d;
 }
 function allWeeks(){
@@ -255,6 +261,17 @@ function loadDraft(){
   if(!isPast()&&t&&!t.closed){
     if(!R.draft.published)R.cat.tueStews.forEach(function(x){if(t.stews.indexOf(x)<0)t.stews.push(x)});
     else if(!t.stews.length){t.stews=R.cat.tueStews.slice();R.dirty=true;setMsg('saveMsg','התבשילים הקבועים של יום שלישי נוספו לשבוע הזה. לחצו "שמירה ופרסום" כדי שהעובדים יראו אותם.')}
+  }
+  if(!isPast()&&R.cat.fixedMains.length){
+    var added=false;
+    R.draft.days.forEach(function(x){
+      if(x.closed)return;
+      var before=x.mains.join('|');
+      R.cat.fixedMains.forEach(function(f){if(x.mains.indexOf(f)<0)x.mains.push(f)});
+      orderMains(x);
+      if(x.mains.join('|')!==before)added=true;
+    });
+    if(added&&R.draft.published){R.dirty=true;setMsg('saveMsg','המנות הקבועות בתחתית העיקריות נוספו לשבוע הזה. לחצו "שמירה ופרסום" כדי שהעובדים יראו אותן.')}
   }
 }
 
@@ -329,9 +346,11 @@ function cellHTML(day,k,i,ro){
     h+='<button type="button" class="dish'+(on?' on':'')+'" data-act="tog" data-d="'+i+'" data-k="'+k+'" data-c="'+ci+'" aria-pressed="'+on+'"'+(ro?' disabled':'')+'>'+esc(t)+'</button>';
   });
   /* dishes typed in by the restaurant: yellow, tap to remove */
-  list.filter(function(t){return cat.indexOf(t)<0}).forEach(function(t,xi){
+  list.filter(function(t){return cat.indexOf(t)<0&&!(k==='mains'&&isFixedMain(t))}).forEach(function(t,xi){
     h+=ro?'<div class="dish on">'+esc(t)+'</div>':'<button type="button" class="dish on xd" data-act="delx" data-d="'+i+'" data-k="'+k+'" data-x="'+xi+'" aria-label="הסרת '+esc(t)+'">'+esc(t)+'</button>';
   });
+  /* fixed dishes: yellow, locked, always at the bottom of the mains */
+  if(k==='mains')R.cat.fixedMains.forEach(function(t){if(list.indexOf(t)>=0)h+='<div class="dish on fx">'+esc(t)+'</div>'});
   if(!h)h='<p class="cellhelp">אין</p>';
   return h;
 }
@@ -368,10 +387,11 @@ function onBoardClick(e){
     day[k].forEach(function(x){on[x]=1});
     if(on[t])delete on[t];else on[t]=1;
     day[k]=rebuild(day,k,d,on,day[k].filter(function(x){return cat.indexOf(x)<0}));
+    if(k==='mains')orderMains(day);
     touch();render();return;
   }
   if(act==='delx'){
-    var cat2=catList(k,d),ex=day[k].filter(function(x){return cat2.indexOf(x)<0});
+    var cat2=catList(k,d),ex=day[k].filter(function(x){return cat2.indexOf(x)<0&&!(k==='mains'&&isFixedMain(x))});
     var gone=ex[+b.dataset.x];day[k]=day[k].filter(function(x){return x!==gone});
     touch();render();return;
   }
@@ -381,7 +401,8 @@ function addExtra(k){
   var days=[0,1,2,3,4].filter(function(i){return sel[i]&&!R.draft.days[i].closed&&!(k==='stews'&&i===TUE)});
   if(!t){R.xmsg[k]='הקלידו שם מנה.';render();return}
   if(!days.length){R.xmsg[k]='סמנו באילו ימים להוסיף אותה.';render();return}
-  days.forEach(function(i){var l=R.draft.days[i][k];if(l.indexOf(t)<0)l.push(t)});
+  if(k==='mains'&&isFixedMain(t)){R.xmsg[k]='המנה הזאת כבר קבועה בתחתית העיקריות.';render();return}
+  days.forEach(function(i){var day=R.draft.days[i],l=day[k];if(l.indexOf(t)<0)l.push(t);if(k==='mains')orderMains(day)});
   R.xval[k]='';R.xmsg[k]='';
   touch();render();
   var again=$('x_'+k);if(again)again.focus();
@@ -480,7 +501,7 @@ function renderCat(){
   /* don't rebuild while typing in a list */
   if(box.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA')return;
   box.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">'+
-    ta('mains','עיקריות',false)+ta('stews','תבשילים משתנים (כל הימים חוץ משלישי)',false)+ta('sides','תוספות משתנות',false)+
+    ta('mains','עיקריות',false)+ta('fixedMains','עיקריות קבועות בתחתית (הכריכים והבגט)',true,'fixed')+ta('stews','תבשילים משתנים (כל הימים חוץ משלישי)',false)+ta('sides','תוספות משתנות',false)+
     ta('salads','סלטים (קבועים בכל יום)',true,'salads')+ta('tueStews','תבשילים קבועים של יום שלישי',true,'tue')+'</div>';
 }
 function onCatInput(e){var t=e.target;if(t.dataset&&t.dataset.ck){R.catDraft[t.dataset.ck]=arr(t.value.split('\n'));setMsg('catMsg','יש שינויים שלא נשמרו.')}}
