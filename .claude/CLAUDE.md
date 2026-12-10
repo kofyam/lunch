@@ -16,7 +16,7 @@ A Hebrew (RTL) page for ordering lunch every week. Employees pick dishes for eac
 ## Data (Firestore)
 - `config/current` → `{weekId}`: the active week. `weekId` is the Sunday as `YYYY-MM-DD`.
 - `menus/{weekId}` → `{start, company, footer, rules, days[5]}`, where each day is `{closed, closedText, mains[], salads[], stews[], sides[]}` (Sunday..Thursday).
-- `config/catalog` → `{mains[], stews[], sides[], salads[], tueStews[]}`: the permanent dishes (admin writes; restaurant.html reads). Salads and Tuesday's stews are fixed: locked and always yellow on the restaurant page, with an unlock button.
+- `config/catalog` → `{mains[], fixedMains[], stews[], sides[], salads[], tueStews[]}` (`fixedMains` = the sandwiches and baguette: always on, locked and last in every open day's mains; dishes the restaurant adds go above them): the permanent dishes (admin writes; restaurant.html reads). Salads and Tuesday's stews are fixed: locked and always yellow on the restaurant page, with an unlock button.
 - `restaurant/{weekId}` → `{start, days[5], published, savedAt}`: the restaurant's draft of a week. Employees only ever read `menus/{weekId}`, which holds just the dishes the restaurant marked.
 - `secret/restaurant` → `{pw}`: the restaurant page's password (admin read/write only). `sessions/{uid}` → `{pw, at}`: the restaurant's sign-in proof, write-only for clients.
 - `orders/o_{weekId}_{hex(name)}` → `{weekId, name, picks[5], updatedAt}`, where each pick is `{kind:'main'|'salad'|'stew'|'', item, sides[], note}`.
