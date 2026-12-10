@@ -27,7 +27,7 @@ A Hebrew (RTL) page for ordering lunch every week. Employees pick dishes for eac
 - "פתיחת שבוע חדש" copies last week's mains and salads and empties the stews and sides. Old weeks are never deleted automatically (the owner decided this).
 - The Word import only fills the editor. Nothing is saved until the manager clicks "שמירת התפריט", and it asks first if the date in the file's header isn't the active week. The menu format it expects is one table with a day-name row, section rows ("על הגריל:", "תבשילים:", "תוספות:", "סלטים:") and one dish per cell. A sample file is `תפריט אלירז 2026.docx`, which is kept outside the repo. PDF import was tried and dropped: in the PDF the line breaks inside a cell look the same as the gaps between dishes.
 
-- The order page lets employees browse earlier weeks (read-only) with the week arrows under the title; ordering is only for the active week.
+- The order page lets the signed-in manager browse earlier weeks (read-only) with the week arrows under the title; employees don't see the arrows. Ordering is only for the active week.
 
 ## Working on it
 - All UI text is Hebrew. Keep new UI strings in Hebrew and in the same plain tone.
