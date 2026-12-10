@@ -899,7 +899,8 @@ function showErr(msg){var e=$('dbErr');e.hidden=!msg;e.textContent=msg||''}
 function weekIds(){return S.menuIds.filter(function(id){return !S.weekId||id<=S.weekId})}
 function renderWkNav(){
   var ids=weekIds(),i=ids.indexOf(S.brId||S.weekId);
-  $('wkNav').hidden=ids.length<2||i<0||S.view!=='order';
+  /* browsing earlier weeks is for the signed-in manager only */
+  $('wkNav').hidden=!S.canEdit||ids.length<2||i<0||S.view!=='order';
   $('wkPrev').disabled=!(i>0);$('wkNext').disabled=!(i>=0&&i<ids.length-1);
 }
 function renderBrowse(){
@@ -945,6 +946,7 @@ async function browseTo(id){
   loadBrowseOrder(id);
 }
 function stepWeek(dir){
+  if(!S.canEdit)return;
   var ids=weekIds(),i=ids.indexOf(S.brId||S.weekId);if(i<0)return;
   var j=i+dir;if(j<0||j>=ids.length)return;
   browseTo(ids[j]);
@@ -1121,7 +1123,7 @@ async function init(){
   var db=res[0],user=res[1];S.downloads=res[2];S.admin=res[3];
   if(!db){showErr('אי אפשר להתחבר לנתונים. פתחו את הדף כשאתם מחוברים לחשבון, או בקשו ממנהל/ת האתר גישה.');renderBoard();return}
   S.db=db;
-  if(user){S.canEdit=await user.canEdit();S.canWrite=await user.can('data.write')}
+  if(user){S.canEdit=await user.canEdit();S.canWrite=await user.can('data.write');renderWkNav()}
   var slow=setTimeout(function(){if(!S.curLoaded)showErr('החיבור לנתונים איטי. ממשיך לנסות…')},10000);
   db.doc('config/current').onSnapshot(function(snap){
     S.curLoaded=true;clearTimeout(slow);showErr('');
@@ -1137,7 +1139,7 @@ async function init(){
   if(S.admin){
     // Firebase: the admin signs in with a Firebase account, and the database rules enforce it.
     S.adminCfg={firebase:true};S.adminLoaded=true;
-    S.admin.onChange(function(on){S.canEdit=on;S.unlocked=on;S.gateKey='';if(S.view==='admin')renderAdmin(true)});
+    S.admin.onChange(function(on){S.canEdit=on;S.unlocked=on;S.gateKey='';if(!on&&S.brId)browseTo(null);renderWkNav();if(S.view==='admin')renderAdmin(true)});
     return;
   }
   db.doc('config/admin').onSnapshot(function(snap){
