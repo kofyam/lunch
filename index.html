@@ -376,6 +376,8 @@ function needEdit(){if(S.canEdit)return true;toast('אין לך הרשאת ער�
 /* Tuesday (day index 2): a stew comes without sides */
 var NO_SIDES_DAY=2;
 function sidesBlocked(p,d){return !!p&&d===NO_SIDES_DAY&&p.kind==='stew'}
+/* a baguette is a whole meal: while it is picked, no stew can be picked (tap the baguette again to clear it) */
+function stewsBlocked(p){return !!p&&p.kind==='main'&&String(p.item||'').indexOf('בגט')>=0}
 function isOn(p,sec,item){if(!p)return false;if(sec==='sides')return p.sides.indexOf(item)>=0;return p.kind===KIND[sec]&&p.item===item}
 function pickEl(t,inter,d,k,i,on){
   if(inter)return '<button type="button" class="pick" data-d="'+d+'" data-sec="'+k+'" data-i="'+i+'" aria-pressed="false">'+esc(t)+'</button>';
@@ -454,7 +456,7 @@ function paintPicks(){
     var b=list[n],d=+b.dataset.d,sec=b.dataset.sec,idx=+b.dataset.i;
     var text=S.menu.days[d][sec][idx];
     var on=isOn(S.draft.picks[d],sec,text);
-    var na=sec==='sides'&&sidesBlocked(S.draft.picks[d],d);
+    var na=(sec==='sides'&&sidesBlocked(S.draft.picks[d],d))||(sec==='stews'&&stewsBlocked(S.draft.picks[d]));
     b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
     b.classList.toggle('na',na);if(na)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');
   }
@@ -472,6 +474,7 @@ function onPick(d,sec,idx){
     if(p.kind==='salad'){p.kind='';p.item=''}
     var i=p.sides.indexOf(text);if(i>=0)p.sides.splice(i,1);else p.sides.push(text);
   }else{
+    if(sec==='stews'&&stewsBlocked(p)){toast('עם בגט אי אפשר לבחור תבשיל. כדי לבחור תבשיל, בטלו קודם את הבגט');return}
     var k=KIND[sec];
     if(p.kind===k&&p.item===text){p.kind='';p.item=''}
     else{p.kind=k;p.item=text;if(k==='salad'||sidesBlocked(p,d))p.sides=[]}
