@@ -70,7 +70,7 @@ button{font:inherit;cursor:pointer}
 .nm:hover{background:var(--cream)}
 .nm.on{background:var(--navy);color:#fff;font-weight:700}
 .rules{margin:0 0 16px;color:var(--muted);white-space:pre-line}
-.foot{margin:0 0 16px;padding:10px 14px;background:var(--cream);border-radius:8px;color:var(--ink)}
+.foot{white-space:pre-line;margin:0 0 16px;padding:10px 14px;background:var(--cream);border-radius:8px;color:var(--ink)}
 .empty{padding:24px;text-align:center;color:var(--muted)}
 
 /* order table */
@@ -169,7 +169,7 @@ div.pick:hover{background:transparent}
 .sheet .grid td.sec{color:var(--navy);font-size:14px;padding:3px 4px}
 .sheet .grid td.closed{color:var(--navy);font-size:15px;font-weight:700}
 .grid td.notehead{border:1px solid var(--line);background:var(--surface);font-weight:700;padding:6px 8px;text-align:right;font-size:13px}
-.grid td.footrow{border:1px solid var(--line);background:var(--gold);color:var(--gold-ink);font-weight:700;padding:6px 8px;text-align:center;font-size:14px}
+.grid td.footrow{white-space:pre-line;border:1px solid var(--line);background:var(--gold);color:var(--gold-ink);font-weight:700;padding:6px 8px;text-align:center;font-size:14px}
 .sgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:10px}
 .scol{border:1px solid var(--line);padding:10px}
 .scol h3{margin:0 0 6px;padding:6px 8px;background:var(--gold);color:var(--gold-ink);font-size:18px}
@@ -593,7 +593,7 @@ function renderMenuEd(force){
     '<input id="edDocx" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>'+
     '<span class="msg" id="impMsg" role="status"></span></div>'+
     '<div class="two"><div class="field"><label for="edCompany">שם החברה (בכותרת ובקובץ)</label><input id="edCompany" type="text" value="'+esc(m.company)+'"></div>'+
-    '<div class="field"><label for="edFoot">הודעה בתחתית הטבלה</label><input id="edFoot" type="text" value="'+esc(m.footer)+'"></div></div>'+
+    '<div class="field"><label for="edFoot">הודעה בתחתית הטבלה</label><textarea id="edFoot" rows="2">'+esc(m.footer)+'</textarea></div></div>'+
     '<div class="field"><label for="edRules">הסבר לעובדים: מה אפשר לבחור</label><textarea id="edRules" rows="3">'+esc(m.rules)+'</textarea></div>'+
     '<div class="scroll"><table class="grid edgrid"><thead><tr>'+
     m.days.map(function(d,i){
