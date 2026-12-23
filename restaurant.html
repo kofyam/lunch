@@ -194,7 +194,7 @@ var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':
 var arr=function(a){return Array.isArray(a)?a.map(function(x){return String(x).trim()}).filter(Boolean):[]};
 var clone=function(o){return JSON.parse(JSON.stringify(o))};
 var DAYN=['ראשון','שני','שלישי','רביעי','חמישי'];
-var SECS=[['mains','עיקריות'],['stews','תבשילים משתנים'],['sides','תוספות משתנות'],['salads','סלטים קבועים'],['vegs','צמחוני קבוע']]; /* the fixed salads and the fixed vegetarian dishes come last */
+var SECS=[['mains','עיקריות'],['vegs','צמחוני קבוע'],['stews','תבשילים משתנים'],['sides','תוספות משתנות'],['salads','סלטים קבועים']]; /* the fixed vegetarian dishes sit right under the mains; the fixed salads come last */
 var TUE=2; /* Tuesday: the stews are fixed */
 var DEFAULT_RULES='בכל יום אפשר לבחור מנה עיקרית אחת או תבשיל אחד, ולהוסיף כמה תוספות. אפשר גם לבחור סלט בלבד. לחיצה נוספת על מנה מבטלת אותה.';
 
@@ -509,8 +509,8 @@ function renderCat(){
   /* don't rebuild while typing in a list */
   if(box.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA')return;
   box.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">'+
-    ta('mains','עיקריות',false)+ta('fixedMains','עיקריות קבועות בתחתית (הכריכים והבגט)',true,'fixed')+ta('stews','תבשילים משתנים (כל הימים חוץ משלישי)',false)+ta('sides','תוספות משתנות',false)+
-    ta('vegs','צמחוני קבוע (כל הימים)',true,'vegs')+ta('salads','סלטים (קבועים בכל יום)',true,'salads')+ta('tueStews','תבשילים קבועים של יום שלישי',true,'tue')+'</div>';
+    ta('mains','עיקריות',false)+ta('vegs','צמחוני קבוע (כל הימים)',true,'vegs')+ta('fixedMains','עיקריות קבועות בתחתית (הכריכים והבגט)',true,'fixed')+ta('stews','תבשילים משתנים (כל הימים חוץ משלישי)',false)+ta('sides','תוספות משתנות',false)+
+    ta('salads','סלטים (קבועים בכל יום)',true,'salads')+ta('tueStews','תבשילים קבועים של יום שלישי',true,'tue')+'</div>';
 }
 function onCatInput(e){var t=e.target;if(t.dataset&&t.dataset.ck){R.catDraft[t.dataset.ck]=arr(t.value.split('\n'));setMsg('catMsg','יש שינויים שלא נשמרו.')}}
 function onCatClick(e){
