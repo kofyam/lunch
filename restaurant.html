@@ -220,7 +220,9 @@ function setMsg(id,t,k){var e=$(id);e.textContent=t||'';e.className='msg'+(k?' '
 function showErr(t){var e=$('err');e.hidden=!t;e.textContent=t||''}
 
 /* ---------- catalog + drafts ---------- */
-function normCat(d){d=d||{};var t=arr(d.tueStews);return {mains:arr(d.mains),fixedMains:arr(d.fixedMains),vegs:arr(d.vegs),salads:arr(d.salads),stews:arr(d.stews),sides:arr(d.sides),tueStews:t.length?t:DEF_TUE.slice()}}
+var DEF_VEGS_TITLE='צמחוני קבוע';
+function vegsTitle(){return (R.cat.vegsTitle||'').trim()||DEF_VEGS_TITLE}
+function normCat(d){d=d||{};var t=arr(d.tueStews);return {vegsTitle:typeof d.vegsTitle==='string'?d.vegsTitle.trim().slice(0,60):'',mains:arr(d.mains),fixedMains:arr(d.fixedMains),vegs:arr(d.vegs),salads:arr(d.salads),stews:arr(d.stews),sides:arr(d.sides),tueStews:t.length?t:DEF_TUE.slice()}}
 function catList(k,i){return k==='stews'&&i===TUE?R.cat.tueStews:R.cat[k]}
 /* the fixed dishes at the bottom of the mains (the sandwiches and the baguette): always on, never editable here, always last */
 function isFixedMain(t){return R.cat.fixedMains.indexOf(t)>=0}
@@ -318,7 +320,7 @@ function boardHTML(){
   }
   SECS.forEach(function(s){
     var k=s[0],lk=k==='salads'?'salads':k==='vegs'?'vegs':(k==='stews'?'tue':null);
-    h+='<tr><td class="sec" colspan="5">'+s[1]+'</td></tr>';
+    h+='<tr><td class="sec" colspan="5">'+esc(k==='vegs'?vegsTitle():s[1])+'</td></tr>';
     /* the salads and Tuesday's stews are fixed: locked, with a button to open them for editing */
     if(lk)h+='<tr><td class="lockrow" colspan="5">'+lockCtl(lk,k==='salads'?'הסלטים הקבועים':k==='vegs'?'המנות הצמחוניות הקבועות':'התבשילים הקבועים של יום שלישי')+'</td></tr>';
     h+='<tr>';
@@ -507,12 +509,12 @@ function renderCat(){
       '<textarea data-ck="'+k+'" rows="6"'+(on?' disabled':'')+'>'+esc(R.catDraft[k].join('\n'))+'</textarea></div>';
   }
   /* don't rebuild while typing in a list */
-  if(box.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA')return;
+  if(box.contains(document.activeElement)&&(document.activeElement.tagName==='TEXTAREA'||document.activeElement.tagName==='INPUT'))return;
   box.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">'+
-    ta('mains','עיקריות',false)+ta('vegs','צמחוני קבוע (כל הימים)',true,'vegs')+ta('fixedMains','עיקריות קבועות בתחתית (הכריכים והבגט)',true,'fixed')+ta('stews','תבשילים משתנים (כל הימים חוץ משלישי)',false)+ta('sides','תוספות משתנות',false)+
+    ta('mains','עיקריות',false)+'<div class="field" style="margin-bottom:12px"><label for="vegsTitleIn"><strong>כותרת החלק הצמחוני</strong></label><input type="text" id="vegsTitleIn" data-cvt="1" maxlength="60" placeholder="'+DEF_VEGS_TITLE+'" value="'+esc(R.catDraft.vegsTitle||'')+'" style="margin-bottom:8px">'+ta('vegs','המנות של החלק הצמחוני (כל הימים)',true,'vegs')+'</div>'+ta('fixedMains','עיקריות קבועות בתחתית (הכריכים והבגט)',true,'fixed')+ta('stews','תבשילים משתנים (כל הימים חוץ משלישי)',false)+ta('sides','תוספות משתנות',false)+
     ta('salads','סלטים (קבועים בכל יום)',true,'salads')+ta('tueStews','תבשילים קבועים של יום שלישי',true,'tue')+'</div>';
 }
-function onCatInput(e){var t=e.target;if(t.dataset&&t.dataset.ck){R.catDraft[t.dataset.ck]=arr(t.value.split('\n'));setMsg('catMsg','יש שינויים שלא נשמרו.')}}
+function onCatInput(e){var t=e.target;if(t.dataset&&t.dataset.cvt){R.catDraft.vegsTitle=t.value;setMsg('catMsg','יש שינויים שלא נשמרו.');return}if(t.dataset&&t.dataset.ck){R.catDraft[t.dataset.ck]=arr(t.value.split('\n'));setMsg('catMsg','יש שינויים שלא נשמרו.')}}
 function onCatClick(e){
   var b=e.target.closest('[data-cact]');if(!b)return;
   R.catUnl[b.dataset.key]=b.dataset.cact==='unlock';
