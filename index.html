@@ -306,6 +306,7 @@ div.pick:hover{background:transparent}
         <div class="row" style="align-items:flex-end;margin-bottom:12px">
           <div class="field" style="max-width:260px;margin:0"><label for="trkMonth">חודש</label><input id="trkMonth" type="month"></div>
           <button class="ghost" id="trkLock" type="button">פתיחה לעריכה</button>
+          <button class="ghost" id="trkJpg" type="button">ייצוא ל-JPG</button>
           <span class="muted" id="trkHint">הטבלה נעולה.</span>
         </div>
         <div class="scroll" id="trkBox"></div>
@@ -821,6 +822,49 @@ function renderTracker(){
   var sx=box.scrollLeft;box.innerHTML=h;box.scrollLeft=sx;
   patchTracker(m);
 }
+/* Draws the monthly table on a canvas and downloads it as a JPG (no library; reads the table on screen). */
+function exportTrkJpg(){
+  var tb=$('trkBox')&&$('trkBox').querySelector('table');
+  if(!tb){toast('אין טבלה לייצוא.');return}
+  var cs=getComputedStyle(document.documentElement),v=function(n,d){return(cs.getPropertyValue(n)||'').trim()||d};
+  var C={ink:v('--ink','#0F1A2E'),line:v('--line','#C9D3E3'),head:v('--gold','#00234F'),headInk:v('--gold-ink','#FFFFFF'),cream:v('--cream','#DDE6F3'),blue:v('--blue','#D4E9F7'),blueInk:v('--blue-ink','#0F3550')};
+  var font=getComputedStyle(document.body).fontFamily||'sans-serif';
+  var rows=[].map.call(tb.querySelectorAll('tr'),function(tr){
+    return [].map.call(tr.children,function(c){
+      var i=c.querySelector('input'),t=i?i.value:c.textContent;
+      return{t:(t||'').replace(/\s+/g,' ').trim(),yes:c.classList.contains('yes'),th:c.tagName==='TH',tot:c.classList.contains('tot'),first:c.classList.contains('rowh')};
+    });
+  });
+  var K=2,cw=64,fw=92,rh=30,hh=58,title='מעקב חודשי – '+(function(){var m=/^(\d{4})-(\d{2})$/.exec(S.trkMonth);return m?new Date(+m[1],+m[2]-1,1).toLocaleDateString('he-IL',{month:'long',year:'numeric'}):S.trkMonth})();
+  var n=rows[0].length,W=fw+(n-1)*cw,H=44+hh+(rows.length-1)*rh;
+  var cv=document.createElement('canvas');cv.width=W*K;cv.height=H*K;
+  var g=cv.getContext('2d');g.scale(K,K);g.direction='rtl';g.textBaseline='middle';
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);
+  g.fillStyle=C.ink;g.textAlign='right';g.font='700 18px '+font;g.fillText(title,W-8,22);
+  function wrap(t,w){var words=t.split(' '),out=[],cur='';words.forEach(function(x){var tt=cur?cur+' '+x:x;if(cur&&g.measureText(tt).width>w){out.push(cur);cur=x}else cur=tt});if(cur)out.push(cur);return out}
+  var y=44;
+  rows.forEach(function(r,ri){
+    var h=ri===0?hh:rh,x=W;
+    r.forEach(function(c,ci){
+      var w=ci===0?fw:cw;x-=w;
+      var head=ri===0,last=ri===rows.length-1;
+      g.fillStyle=head?C.head:(c.first||c.tot||last)?C.cream:c.yes?C.blue:'#fff';
+      g.fillRect(x,y,w,h);g.strokeStyle=C.line;g.lineWidth=1;g.strokeRect(x+.5,y+.5,w,h);
+      g.fillStyle=head?C.headInk:c.yes?C.blueInk:C.ink;
+      var bold=head||c.first||c.tot||c.yes||last;g.font=(bold?'700 ':'400 ')+(head?'12':'13')+'px '+font;
+      g.textAlign=c.first?'right':'center';
+      var tx=c.first?x+w-6:x+w/2;
+      if(head){var ls=wrap(c.t,w-6).slice(0,3),lh=14,y0=y+h/2-(ls.length-1)*lh/2;ls.forEach(function(l,li){g.fillText(l,tx,y0+li*lh)})}
+      else g.fillText(c.t,tx,y+h/2);
+    });
+    y+=h;
+  });
+  cv.toBlob(function(b){
+    if(!b){toast('הייצוא נכשל.');return}
+    var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='מעקב-חודשי-'+S.trkMonth+'.jpg';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+  },'image/jpeg',0.93);
+}
 function commitCell(t){
   if(!S.db)return;
   if(!needEdit()){setTimeout(renderTracker,0);return}
@@ -1109,6 +1153,7 @@ function bind(){
   });
   if(/^https?:$/.test(location.protocol))$('shareLink').value=location.origin+location.pathname;
   $('shareLink').addEventListener('focus',function(e){e.target.select()});
+  $('trkJpg').addEventListener('click',exportTrkJpg);
   $('trkLock').addEventListener('click',function(){S.trkEdit=!S.trkEdit;renderTracker()});
   var tb=$('trkBox');
   tb.addEventListener('focusin',function(e){if(e.target.classList&&e.target.classList.contains('trkin'))e.target.select()});
