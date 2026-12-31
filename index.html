@@ -163,13 +163,13 @@ div.pick:hover{background:transparent}
 #paperHost{position:fixed;left:-30000px;top:0;width:1000px;pointer-events:none}
 
 /* PDF sheets */
-.sheet{width:1000px;padding:16px 20px;background:var(--surface);color:var(--ink);font-family:Arial,'Assistant',sans-serif}
-.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.sheet{width:1000px;padding:4px 6px;background:var(--surface);color:var(--ink);font-family:Arial,'Assistant',sans-serif}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
 .sheet-head .slogo,.sheet-head .sspacer{display:block;width:170px;height:auto;flex:0 0 170px}
 .sheet-head .sname{flex:1;text-align:center}
 .sheet-head .t1{font-weight:700;font-size:20px;margin-bottom:4px}
 .sheet-head .t2{font-weight:700;font-size:15px;color:var(--navy)}
-.sheet-num{margin-top:10px;text-align:center;font-weight:700;font-size:15px;direction:rtl}
+.sheet-num{margin-top:6px;text-align:center;font-weight:700;font-size:15px;direction:rtl}
 .sheet .grid{min-width:0}
 .sheet .pick{font-size:14px;line-height:1.2;min-height:25px;padding:3px 4px}
 .sheet .pick.on,.sheet .pick.on:hover{background:var(--pick);color:var(--pick-ink);box-shadow:none;font-weight:400}
@@ -1046,11 +1046,19 @@ async function makePdf(){
     var pages=[];
     list.forEach(function(o,i){pages.push(sheetHTML(o,i+1,list.length))});
     if(document.fonts&&document.fonts.ready)await document.fonts.ready;
-    var PW=297,PH=210,M=8;
+    var PW=297,PH=210,M=3;
     for(var i=0;i<pages.length;i++){
       setMsg('pdfMsg','מכין עמוד '+(i+1)+' מתוך '+pages.length+'…');
       host.innerHTML=pages[i];
       var canvas=await window.html2canvas(host.firstElementChild,{scale:2,backgroundColor:'#ffffff',logging:false});
+      /* a tall sheet would be shrunk to the page height and leave white strips at the sides: make it wider instead, so it fills the page */
+      var pgR=(PH-2*M)/(PW-2*M);
+      if(canvas.height/canvas.width>pgR*1.02){
+        var nw=Math.round(1000*(canvas.height/canvas.width)/pgR);
+        host.style.width=nw+'px';host.firstElementChild.style.width=nw+'px';
+        canvas=await window.html2canvas(host.firstElementChild,{scale:2,backgroundColor:'#ffffff',logging:false});
+      }
+      host.style.width='';
       var w=PW-2*M,h=canvas.height*w/canvas.width;
       if(h>PH-2*M){h=PH-2*M;w=canvas.width*h/canvas.height}
       if(i>0)doc.addPage();
