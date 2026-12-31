@@ -70,6 +70,7 @@ button{font:inherit;cursor:pointer}
 .nm:hover{background:var(--cream)}
 .nm.on{background:var(--navy);color:#fff;font-weight:700}
 .rules{margin:0 0 16px;color:var(--muted);white-space:pre-line}
+.xsbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;font-weight:400}.xsbar input[type=text]{width:min(260px,100%)}.xsbar select{max-width:100%}.xsadd{justify-content:flex-start;margin:0 0 12px}
 .foot{white-space:pre-line;margin:0 0 16px;padding:10px 14px;background:var(--cream);border-radius:8px;color:var(--ink)}
 .empty{padding:24px;text-align:center;color:var(--muted)}
 
@@ -344,6 +345,41 @@ var DAYN=['ראשון','שני','שלישי','רביעי','חמישי'];
 var SECS=[['mains','עיקריות'],['salads','מנת סלט'],['stews','תבשילים משתנים'],['sides','תוספות משתנות']];
 var KIND={mains:'main',salads:'salad',stews:'stew'};
 var KIND_SEC={main:'mains',salad:'salads',stew:'stews'};
+/* extra sections the manager adds (key x1, x2, ...): defined in days[i].xsecs as [{id,title,after}], dishes in days[i][id] */
+var XKEY=/^x\d+$/;
+function kindOf(sec){return KIND[sec]||(XKEY.test(sec)?sec:'')}
+function secOfKind(k){return KIND_SEC[k]||(XKEY.test(k||'')?k:'')}
+function menuDefs(m){var d=m&&m.days&&m.days[0];return d&&Array.isArray(d.xsecs)?d.xsecs:[]}
+function setDefs(m,defs){
+  m.days.forEach(function(d){
+    Object.keys(d).forEach(function(k){if(XKEY.test(k)&&!defs.some(function(x){return x.id===k}))delete d[k]});
+    d.xsecs=clone(defs);
+    defs.forEach(function(x){if(!Array.isArray(d[x.id]))d[x.id]=[]});
+  });
+}
+function updDefs(m,fn){var defs=clone(menuDefs(m));fn(defs);setDefs(m,defs)}
+/* the sections in table order: the four fixed ones, with the extra sections placed after the section each one asks for */
+function secList(m){
+  var list=SECS.map(function(s){return [s[0],s[1]]}),pend=menuDefs(m).slice(),go=true;
+  while(pend.length&&go){
+    go=false;
+    for(var i=0;i<pend.length;i++){
+      var x=pend[i],at=-1;
+      if(x.after!=='top'){at=-2;list.forEach(function(s,j){if(s[0]===x.after)at=j});if(at===-2)continue}
+      list.splice(at+1,0,[x.id,x.title]);pend.splice(i,1);go=true;break;
+    }
+  }
+  pend.forEach(function(x){list.push([x.id,x.title])});
+  return list;
+}
+function chainHas(defs,id,target){
+  var cur=id,n=0;
+  while(cur&&XKEY.test(cur)&&n++<20){
+    if(cur===target)return true;
+    var d=defs.filter(function(x){return x.id===cur})[0];cur=d&&d.after;
+  }
+  return false;
+}
 var clone=function(o){return JSON.parse(JSON.stringify(o))};
 var arr=function(a){return Array.isArray(a)?a.map(String):[]};
 var ls={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -359,11 +395,19 @@ function weekLbl(start){var a=addDays(start,0),b=addDays(start,4);return a?fmt(a
 
 /* ---------- data shapes ---------- */
 function blankPicks(){var o=[];for(var i=0;i<5;i++)o.push({kind:'',item:'',sides:[],note:''});return o}
-function normPicks(p){var out=blankPicks();if(Array.isArray(p))p.slice(0,5).forEach(function(x,i){if(x)out[i]={kind:KIND_SEC[x.kind]?x.kind:'',item:x.item?String(x.item):'',sides:arr(x.sides),note:x.note?String(x.note).slice(0,200):''}});return out}
+function normPicks(p){var out=blankPicks();if(Array.isArray(p))p.slice(0,5).forEach(function(x,i){if(x)out[i]={kind:secOfKind(x.kind)?x.kind:'',item:x.item?String(x.item):'',sides:arr(x.sides),note:x.note?String(x.note).slice(0,200):''}});return out}
 var DEFAULT_RULES='בכל יום אפשר לבחור מנה עיקרית אחת או תבשיל אחד, ולהוסיף כמה תוספות. אפשר גם לבחור סלט בלבד. לחיצה נוספת על מנה מבטלת אותה.';
 function normMenu(d,start){
   var m={start:(d&&d.start)||start||'',company:(d&&d.company)||'',footer:(d&&d.footer)||'',rules:(d&&typeof d.rules==='string')?d.rules:DEFAULT_RULES,days:[]};
-  for(var i=0;i<5;i++){var s=(d&&d.days&&d.days[i])||{};m.days.push({closed:!!s.closed,closedText:s.closedText||'',mains:arr(s.mains),salads:arr(s.salads),stews:arr(s.stews),sides:arr(s.sides)})}
+  var raw=(d&&d.days&&d.days[0]&&d.days[0].xsecs)||[],defs=[];
+  if(Array.isArray(raw))raw.forEach(function(x){if(x&&XKEY.test(x.id||'')&&!defs.some(function(y){return y.id===x.id}))defs.push({id:x.id,title:String(x.title||'').trim().slice(0,40)||'חלק נוסף',after:typeof x.after==='string'?x.after:'top'})});
+  for(var i=0;i<5;i++){
+    var s=(d&&d.days&&d.days[i])||{};
+    var day={closed:!!s.closed,closedText:s.closedText||'',mains:arr(s.mains),salads:arr(s.salads),stews:arr(s.stews),sides:arr(s.sides)};
+    defs.forEach(function(x){day[x.id]=arr(s[x.id])});
+    day.xsecs=clone(defs);
+    m.days.push(day);
+  }
   return m;
 }
 var normName=function(s){return String(s||'').replace(/\s+/g,' ').trim()};
@@ -388,14 +432,14 @@ var NO_SIDES_DAY=2;
 function sidesBlocked(p,d){return !!p&&d===NO_SIDES_DAY&&p.kind==='stew'}
 /* a baguette is a whole meal: while it is picked, no stew can be picked (tap the baguette again to clear it) */
 function stewsBlocked(p){return !!p&&p.kind==='main'&&String(p.item||'').indexOf('בגט')>=0}
-function isOn(p,sec,item){if(!p)return false;if(sec==='sides')return p.sides.indexOf(item)>=0;return p.kind===KIND[sec]&&p.item===item}
+function isOn(p,sec,item){if(!p)return false;if(sec==='sides')return p.sides.indexOf(item)>=0;return p.kind===kindOf(sec)&&p.item===item}
 function pickEl(t,inter,d,k,i,on){
   if(inter)return '<button type="button" class="pick" data-d="'+d+'" data-sec="'+k+'" data-i="'+i+'" aria-pressed="false">'+esc(t)+'</button>';
   return '<div class="pick'+(on?' on':'')+'">'+esc(t)+'</div>';
 }
 function tableHTML(menu,picks,inter){
   var days=menu.days;
-  var secs=SECS.filter(function(s){return days.some(function(d){return !d.closed&&d[s[0]].length})});
+  var secs=secList(menu).filter(function(s){return days.some(function(d){return !d.closed&&d[s[0]].length})});
   if(!secs.length)return '<p class="empty">התפריט של השבוע עדיין ריק.</p>';
   var cnt=secs.map(function(s){return Math.max.apply(null,days.map(function(d){return d.closed?0:d[s[0]].length}))});
   var total=2+(inter?0:secs.filter(function(s){return s[0]!=='mains'}).length)+cnt.reduce(function(a,c){return a+1+c},0);
@@ -443,7 +487,7 @@ function cardsHTML(menu){
     if(d.closed){h+='<p class="muted" style="margin:0">'+esc(d.closedText||'אין הזמנות ביום זה')+'</p>'}
     else{
       var any=false;
-      SECS.forEach(function(s){
+      secList(menu).forEach(function(s){
         var k=s[0];if(!d[k].length)return;any=true;
         h+='<h4>'+s[1]+'</h4><div class="chips">'+d[k].map(function(t,r){return pickEl(t,true,i,k,r,false)}).join('')+'</div>';
       });
@@ -485,7 +529,7 @@ function onPick(d,sec,idx){
     var i=p.sides.indexOf(text);if(i>=0)p.sides.splice(i,1);else p.sides.push(text);
   }else{
     if(sec==='stews'&&stewsBlocked(p)){toast('עם בגט אי אפשר לבחור תבשיל. כדי לבחור תבשיל, בטלו קודם את הבגט');return}
-    var k=KIND[sec];
+    var k=kindOf(sec);
     if(p.kind===k&&p.item===text){p.kind='';p.item=''}
     else{p.kind=k;p.item=text;if(k==='salad'||sidesBlocked(p,d))p.sides=[]}
   }
@@ -592,6 +636,15 @@ function renderGate(){
 }
 
 /* ---------- admin: menu editor ---------- */
+/* the places an extra section can take: the top, or after any section (but not after itself or a section that sits after it) */
+function afterOpts(m,sel,self){
+  var defs=menuDefs(m),h='<option value="top"'+(sel==='top'?' selected':'')+'>בראש הטבלה</option>';
+  secList(m).forEach(function(s){
+    if(s[0]===self||chainHas(defs,s[0],self))return;
+    h+='<option value="'+s[0]+'"'+(sel===s[0]?' selected':'')+'>אחרי '+esc(s[1])+'</option>';
+  });
+  return h;
+}
 function renderMenuEd(force){
   if(S.adm.dirty&&!force)return;
   var m=S.adm.menu,box=$('menuEd');
@@ -607,14 +660,22 @@ function renderMenuEd(force){
     '<div class="two"><div class="field"><label for="edCompany">שם החברה (בכותרת ובקובץ)</label><input id="edCompany" type="text" value="'+esc(m.company)+'"></div>'+
     '<div class="field"><label for="edFoot">הודעה בתחתית הטבלה</label><textarea id="edFoot" rows="2">'+esc(m.footer)+'</textarea></div></div>'+
     '<div class="field"><label for="edRules">הסבר לעובדים: מה אפשר לבחור</label><textarea id="edRules" rows="3">'+esc(m.rules)+'</textarea></div>'+
+    '<div class="xsbar xsadd"><label for="xsTitle"><strong>הוספת חלק לטבלה</strong></label><input id="xsTitle" type="text" maxlength="40" placeholder="כותרת, למשל: צמחוני קבוע">'+
+    '<label>מיקום: <select id="xsAfter">'+afterOpts(m,secList(m).slice(-1)[0][0],'')+'</select></label><button class="ghost" id="xsAdd" type="button">הוספת חלק</button></div>'+
     '<div class="scroll"><table class="grid edgrid"><thead><tr>'+
     m.days.map(function(d,i){
       return '<th class="day'+(d.closed?' off':'')+'">'+DAYN[i]+' <span class="dd">'+fmt(addDays(m.start,i))+'</span>'+
         '<label class="edclosed"><input type="checkbox" class="edClosed" data-day="'+i+'"'+(d.closed?' checked':'')+'> אין הזמנות</label>'+
         (d.closed?'<input type="text" class="edctext" data-day="'+i+'" value="'+esc(d.closedText)+'" placeholder="הודעה במקום התפריט" aria-label="הודעה ליום '+DAYN[i]+'">':'')+'</th>';
     }).join('')+'</tr></thead><tbody>';
-  SECS.forEach(function(s){
-    h+='<tr><td class="sec" colspan="5">'+s[1]+'</td></tr><tr>';
+  var defs=menuDefs(m);
+  secList(m).forEach(function(s){
+    var df=defs.filter(function(x){return x.id===s[0]})[0];
+    if(df){
+      h+='<tr><td class="sec" colspan="5"><div class="xsbar"><input type="text" class="xsTitleEd" data-key="'+df.id+'" maxlength="40" value="'+esc(df.title)+'" aria-label="כותרת החלק">'+
+        '<label>מיקום: <select class="xsAfterEd" data-key="'+df.id+'">'+afterOpts(m,df.after,df.id)+'</select></label>'+
+        '<button type="button" class="ghost sm xsDel" data-key="'+df.id+'">מחיקת החלק</button></div></td></tr><tr>';
+    }else h+='<tr><td class="sec" colspan="5">'+s[1]+'</td></tr><tr>';
     m.days.forEach(function(d,i){
       h+=d.closed?'<td class="closed"></td>':'<td class="cell"><textarea class="edcell" data-day="'+i+'" data-sec="'+s[0]+'" rows="7" aria-label="'+s[1]+' ליום '+DAYN[i]+'">'+esc(d[s[0]].join('\n'))+'</textarea></td>';
     });
@@ -1118,6 +1179,7 @@ function bind(){
     else if(t.id==='edRules')m.rules=t.value;
     else if(t.classList.contains('edctext'))m.days[+t.dataset.day].closedText=t.value;
     else if(t.classList.contains('edcell'))m.days[+t.dataset.day][t.dataset.sec]=parseLines(t.value);
+    else if(t.classList.contains('xsTitleEd')){updDefs(m,function(ds){ds.forEach(function(x){if(x.id===t.dataset.key)x.title=t.value.slice(0,40)})})}
     else return;
     S.adm.dirty=true;setMsg('edMsg','יש שינויים שלא נשמרו.');
   });
@@ -1126,6 +1188,10 @@ function bind(){
     if(t.id==='edDocx'){var f=t.files&&t.files[0];t.value='';importDocx(f);return}
     if(t.id==='edPdf'){var pf=t.files&&t.files[0];t.value='';importPdf(pf);return}
     if(t.id==='edImg'){var imf=t.files&&t.files[0];t.value='';importImage(imf);return}
+    if(S.adm.menu&&t.classList.contains('xsAfterEd')){
+      updDefs(S.adm.menu,function(ds){ds.forEach(function(x){if(x.id===t.dataset.key)x.after=t.value})});
+      S.adm.dirty=true;renderMenuEd(true);setMsg('edMsg','יש שינויים שלא נשמרו.');return;
+    }
     if(S.adm.menu&&t.classList.contains('edClosed')){
       S.adm.menu.days[+t.dataset.day].closed=t.checked;S.adm.dirty=true;renderMenuEd(true);setMsg('edMsg','יש שינויים שלא נשמרו.');
     }
@@ -1136,6 +1202,19 @@ function bind(){
       var src=m.days[0];
       m.days.forEach(function(d){d.mains=src.mains.slice();d.salads=src.salads.slice()});
       S.adm.dirty=true;renderMenuEd(true);setMsg('edMsg','הועתק לכל הימים. לחצו על שמירת התפריט.');return;
+    }
+    if(e.target.id==='xsAdd'){
+      var ti=$('xsTitle').value.trim().slice(0,40),af=$('xsAfter').value;
+      if(!ti){toast('כתבו כותרת לחלק החדש');$('xsTitle').focus();return}
+      var n=0;menuDefs(m).forEach(function(x){n=Math.max(n,+x.id.slice(1))});
+      updDefs(m,function(ds){ds.push({id:'x'+(n+1),title:ti,after:af})});
+      S.adm.dirty=true;renderMenuEd(true);setMsg('edMsg','החלק נוסף. מלאו אותו ולחצו על שמירת התפריט.');return;
+    }
+    if(e.target.classList.contains('xsDel')){
+      var key=e.target.dataset.key,full=m.days.some(function(d){return (d[key]||[]).length});
+      if(full&&!confirm('למחוק את החלק ואת כל המנות שבו?'))return;
+      updDefs(m,function(ds){for(var q=ds.length-1;q>=0;q--)if(ds[q].id===key)ds.splice(q,1);ds.forEach(function(x){if(x.after===key)x.after='top'})});
+      S.adm.dirty=true;renderMenuEd(true);setMsg('edMsg','החלק נמחק. לחצו על שמירת התפריט.');return;
     }
     if(e.target.id==='edImport'){$('edDocx').click();return}
     if(e.target.id==='edImportPdf'){$('edPdf').click();return}

@@ -438,6 +438,9 @@ async function saveWeek(){
     /* company / footer / rules come from the week's existing menu, or from the active week's menu */
     var base=R.pub[id]||(R.cur&&R.pub[R.cur])||{};
     var menu={start:id,company:base.company||'',footer:base.footer||'',rules:typeof base.rules==='string'?base.rules:DEFAULT_RULES,days:days};
+    /* extra sections the manager added in the manager tab are not on this page: keep them as they are in the week's menu (or the active week's) */
+    var xs=R.pub[id]||(R.cur&&R.pub[R.cur]);
+    if(xs&&xs.days)days.forEach(function(d,i){var o=xs.days[i]||{};Object.keys(o).forEach(function(k){if(k==='xsecs'||/^x\d+$/.test(k))d[k]=o[k]})});
     var now=new Date().toISOString();
     var b=R.db.batch();
     b.set(R.db.doc('restaurant/'+id),{start:id,days:days,published:true,savedAt:now});
