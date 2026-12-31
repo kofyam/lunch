@@ -15,8 +15,8 @@
   'use strict';
   var W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   var DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי'];
-  var SECS = [[/גריל|עיקרי/, 'mains'], [/תבשיל/, 'stews'], [/תוספ/, 'sides'], [/סלט/, 'salads']];
-  var HEADS = ['על הגריל', 'עיקריות', 'מנות עיקריות', 'תבשילים', 'תבשילים משתנים', 'תוספות', 'תוספות משתנות', 'סלטים', 'מנת סלט', 'מנות סלט'];
+  var SECS = [[/גריל|עיקרי/, 'mains'], [/תבשיל|מבושל/, 'stews'], [/תוספ/, 'sides'], [/סלט/, 'salads']];
+  var HEADS = ['על הגריל', 'עיקריות', 'מנות עיקריות', 'תבשילים', 'תבשילים משתנים', 'מבושלים', 'תוספות', 'תוספות משתנות', 'סלטים', 'מנת סלט', 'מנות סלט'];
 
   function fail(msg) { var e = new Error(msg); e.userMsg = msg; return e; }
   function kids(el, name) {

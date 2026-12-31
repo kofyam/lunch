@@ -20,8 +20,8 @@
   var WORKER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/' + PDFJS_VER + '/pdf.worker.min.js';
   var GAP = 1.45;        // gap between lines, in "normal line pitches", above which a new dish starts
   var DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי'];
-  var SECS = [[/גריל|עיקרי/, 'mains'], [/תבשיל/, 'stews'], [/תוספ/, 'sides'], [/סלט/, 'salads']];
-  var HEADS = ['על הגריל', 'עיקריות', 'מנות עיקריות', 'תבשילים', 'תבשילים משתנים', 'תוספות', 'תוספות משתנות', 'סלטים'];
+  var SECS = [[/גריל|עיקרי/, 'mains'], [/תבשיל|מבושל/, 'stews'], [/תוספ/, 'sides'], [/סלט/, 'salads']];
+  var HEADS = ['על הגריל', 'עיקריות', 'מנות עיקריות', 'תבשילים', 'תבשילים משתנים', 'מבושלים', 'תוספות', 'תוספות משתנות', 'סלטים'];
 
   function fail(msg) { var e = new Error(msg); e.userMsg = msg; return e; }
   function squash(s) { return String(s).replace(/[\s\u00a0\u200e\u200f]+/g, ' ').trim(); }

@@ -329,7 +329,7 @@ div.pick:hover{background:transparent}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="menu-import.js"></script><script src="menu-import-pdf.js"></script><!-- reads the menu from a Word file -->
+<script src="menu-import.js"></script><script src="menu-import-pdf.js"></script><script src="menu-import-image.js"></script><!-- reads the menu from a Word file -->
 <script src="firebase-config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -599,6 +599,8 @@ function renderMenuEd(force){
   var h='<p class="muted" style="margin-top:0">שבוע '+weekLbl(m.start)+'. בכל תא כותבים מנה אחת בכל שורה.</p>'+
     '<div class="row" style="margin-bottom:12px"><button class="ghost" id="edImport" type="button">טעינת התפריט מקובץ Word</button>'+
     '<button class="ghost" id="edImportPdf" type="button">טעינת התפריט מקובץ PDF</button>'+
+    '<button class="ghost" id="edImportImg" type="button">טעינת התפריט מקובץ תמונה</button>'+
+    '<input id="edImg" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden>'+
     '<input id="edPdf" type="file" accept=".pdf,application/pdf" hidden>'+
     '<input id="edDocx" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>'+
     '<span class="msg" id="impMsg" role="status"></span></div>'+
@@ -633,12 +635,21 @@ async function saveMenu(){
 /* Fills the editor from the restaurant's Word file. Nothing is saved until "שמירת התפריט". */
 async function importDocx(file){return importMenu(file,'parseMenuDocx','רכיב קריאת קובצי Word לא נטען. רעננו את הדף ונסו שוב.')}
 async function importPdf(file){return importMenu(file,'parseMenuPdf','רכיב קריאת קובצי PDF לא נטען. רעננו את הדף ונסו שוב.')}
-async function importMenu(file,fn,missing){
+/* a picture is read by text recognition, which makes mistakes: dishes it reads are matched to the dishes the site already knows */
+async function importImage(file){
+  if(!file)return;
+  var names={};
+  function add(menu){if(!menu||!menu.days)return;menu.days.forEach(function(d){['mains','stews','sides','salads'].forEach(function(k){(d[k]||[]).forEach(function(t){names[t]=1})})})}
+  add(S.adm.menu);add(S.menu);
+  try{var snap=await S.db.collection('menus').limit(60).get();snap.docs.forEach(function(d){add(d.data())})}catch(e){}
+  return importMenu(file,'parseMenuImage','רכיב קריאת תמונות לא נטען. רעננו את הדף ונסו שוב.',{dict:Object.keys(names),mime:file.type,slow:true});
+}
+async function importMenu(file,fn,missing,opts){
   var m=S.adm.menu;if(!file||!m)return;
   if(!window[fn]){setMsg('impMsg',missing,'err');return}
-  setMsg('impMsg','קורא את הקובץ…');
+  setMsg('impMsg',opts&&opts.slow?'קורא את התמונה… בפעם הראשונה זה לוקח כחצי דקה.':'קורא את הקובץ…');
   var r;
-  try{r=await window[fn](await file.arrayBuffer())}
+  try{r=await window[fn](await file.arrayBuffer(),opts)}
   catch(e){setMsg('impMsg',(e&&e.userMsg)||'לא הצלחתי לקרוא את הקובץ.','err');return}
   var wk=r.start&&sunday(r.start);
   if(wk&&wk!==m.start&&!confirm('הקובץ הוא לשבוע '+weekLbl(wk)+', אבל השבוע הפעיל הוא '+weekLbl(m.start)+'.\nלטעון אותו בכל זאת לשבוע הפעיל?')){
@@ -648,7 +659,7 @@ async function importMenu(file,fn,missing){
   r.days.forEach(function(d,i){var t=m.days[i];t.mains=d.mains;t.salads=d.salads;t.stews=d.stews;t.sides=d.sides});
   if(r.footer)m.footer=r.footer;
   S.adm.dirty=true;renderMenuEd(true);
-  setMsg('impMsg','נטענו '+r.count+' מנות מהקובץ. בדקו את הטבלה ולחצו על "שמירת התפריט".','ok');
+  setMsg('impMsg','נטענו '+r.count+' מנות מהקובץ. '+(opts&&opts.slow?'הקריאה מתמונה עלולה לטעות באותיות, אז עברו על כל המנות. ':'')+'בדקו את הטבלה ולחצו על "שמירת התפריט".','ok');
   setMsg('edMsg','יש שינויים שלא נשמרו.');
 }
 function renderNewWeek(){
@@ -1114,6 +1125,7 @@ function bind(){
     var t=e.target;
     if(t.id==='edDocx'){var f=t.files&&t.files[0];t.value='';importDocx(f);return}
     if(t.id==='edPdf'){var pf=t.files&&t.files[0];t.value='';importPdf(pf);return}
+    if(t.id==='edImg'){var imf=t.files&&t.files[0];t.value='';importImage(imf);return}
     if(S.adm.menu&&t.classList.contains('edClosed')){
       S.adm.menu.days[+t.dataset.day].closed=t.checked;S.adm.dirty=true;renderMenuEd(true);setMsg('edMsg','יש שינויים שלא נשמרו.');
     }
@@ -1127,6 +1139,7 @@ function bind(){
     }
     if(e.target.id==='edImport'){$('edDocx').click();return}
     if(e.target.id==='edImportPdf'){$('edPdf').click();return}
+    if(e.target.id==='edImportImg'){$('edImg').click();return}
     if(e.target.id==='edSave')saveMenu();
   });
   $('nwBtn').addEventListener('click',openWeek);
