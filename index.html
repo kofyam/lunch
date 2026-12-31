@@ -474,14 +474,37 @@ function pickEl(t,inter,d,k,i,on){
   if(inter)return '<button type="button" class="pick" data-d="'+d+'" data-sec="'+k+'" data-i="'+i+'" aria-pressed="false">'+esc(t)+'</button>';
   return '<div class="pick'+(on?' on':'')+'">'+esc(t)+'</div>';
 }
-function tableHTML(menu,picks,inter){
+/* skipEmpty (restaurant PDF): an extra section the manager added (vegetarian, baguette, pita...) is left out of an employee's sheet when they picked nothing from it all week */
+function tableHTML(menu,picks,inter,skipEmpty){
   var days=menu.days;
   var secs=secList(menu).filter(function(s){return days.some(function(d){return !d.closed&&d[s[0]].length})});
+  if(skipEmpty&&picks)secs=secs.filter(function(s){
+    if(!XKEY.test(s[0]))return true;
+    return days.some(function(d,i){return !d.closed&&d[s[0]].some(function(t){return isOn(picks[i],s[0],t)})});
+  });
   if(!secs.length)return '<p class="empty">התפריט של השבוע עדיין ריק.</p>';
   var cnt=secs.map(function(s){return Math.max.apply(null,days.map(function(d){return d.closed?0:d[s[0]].length}))});
   var total=2+(inter?0:secs.filter(function(s){return s[0]!=='mains'}).length)+cnt.reduce(function(a,c){return a+1+c},0);
   var h='<table class="grid"><thead><tr>'+days.map(function(d,i){return '<th class="day'+(d.closed?' off':'')+'"><span class="dn">'+DAYN[i]+'</span> <span class="dd">'+fmt(addDays(menu.start,i))+'</span></th>'}).join('')+'</tr></thead><tbody>';
+  /* the notes rows: at the bottom on screen; in the restaurant PDF they go to the top, and only when the employee wrote one */
+  var topNotes=!!(skipEmpty&&picks&&days.some(function(d,i){return !d.closed&&picks[i]&&picks[i].note&&picks[i].note.trim()}));
+  function notesRows(first){
+    var nh='<tr>';
+    days.forEach(function(d,i){
+      if(d.closed){if(first&&!done[i]){done[i]=1;nh+='<td class="closed" rowspan="'+total+'">'+esc(d.closedText||'אין הזמנות ביום זה')+'</td>'}return}
+      var hn=!!(picks&&picks[i]&&picks[i].note&&picks[i].note.trim());
+      nh+=inter?'<td class="sec">הערות מיוחדות</td>':'<td class="notehead'+(hn?' hasnote':'')+'">הערות מיוחדות למסעדה:</td>';
+    });
+    nh+='</tr><tr>';
+    days.forEach(function(d,i){
+      if(d.closed)return;
+      var n=picks&&picks[i]?picks[i].note:'';
+      nh+='<td class="cell">'+(inter?'<textarea class="dnote" data-d="'+i+'" rows="2" maxlength="200" aria-label="הערות מיוחדות ליום '+DAYN[i]+'"></textarea>':'<div class="pick note'+(n&&n.trim()?' hasnote':'')+'">'+esc(n||'')+'</div>')+'</td>';
+    });
+    return nh+'</tr>';
+  }
   var done={};
+  if(topNotes)h+=notesRows(true);
   secs.forEach(function(s,si){
     var k=s[0],label=s[1],xa=(inter&&(defOf(menu,k)||{}).when)?' data-xs="'+k+'"':'';
     h+='<tr'+xa+'>';
@@ -502,19 +525,7 @@ function tableHTML(menu,picks,inter){
     }
     if(!inter&&k!=='mains'){h+='<tr>';days.forEach(function(d){if(!d.closed)h+='<td class="cell"><div class="pick"></div></td>'});h+='</tr>'}
   });
-  h+='<tr>';
-  days.forEach(function(d,i){
-    if(d.closed)return;
-    var hn=!!(picks&&picks[i]&&picks[i].note&&picks[i].note.trim());
-    h+=inter?'<td class="sec">הערות מיוחדות</td>':'<td class="notehead'+(hn?' hasnote':'')+'">הערות מיוחדות למסעדה:</td>';
-  });
-  h+='</tr><tr>';
-  days.forEach(function(d,i){
-    if(d.closed)return;
-    var n=picks&&picks[i]?picks[i].note:'';
-    h+='<td class="cell">'+(inter?'<textarea class="dnote" data-d="'+i+'" rows="2" maxlength="200" aria-label="הערות מיוחדות ליום '+DAYN[i]+'"></textarea>':'<div class="pick note'+(n&&n.trim()?' hasnote':'')+'">'+esc(n||'')+'</div>')+'</td>';
-  });
-  h+='</tr>';
+  if(!topNotes)h+=notesRows(false);
   if(!inter&&menu.footer)h+='<tr><td class="footrow" colspan="'+days.length+'">'+esc(menu.footer)+'</td></tr>';
   return h+'</tbody></table>';
 }
@@ -1019,7 +1030,7 @@ function sheetHTML(o,num,total){
   var m=S.menu,p=normPicks(o.data.picks),lg=document.querySelector('img.logo'),src=lg?lg.src:'';
   return '<div class="paper sheet"><div class="sheet-head">'+(src?'<img class="slogo" src="'+src+'" alt="">':'<span class="slogo"></span>')+
     '<div class="sname"><div class="t1">שם העובד: '+esc(o.data.name)+'</div><div class="t2">הזמנות לשבוע '+weekLbl(m.start)+'</div></div><span class="sspacer"></span></div>'+
-    tableHTML(m,p,false)+
+    tableHTML(m,p,false,true)+
     '<div class="sheet-num">מספר עובד '+total+' / '+num+'</div></div>';
 }
 async function makePdf(){
