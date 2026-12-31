@@ -457,6 +457,12 @@ function needEdit(){if(S.canEdit)return true;toast('אין לך הרשאת ער�
 var NO_SIDES_DAY=2;
 function sidesBlocked(p,d){return !!p&&d===NO_SIDES_DAY&&p.kind==='stew'}
 /* a baguette is a whole meal: while it is picked, no stew can be picked (tap the baguette again to clear it) */
+/* a salad is a meal on its own: while it is picked, every other section of that day is crossed out (except an extra choice the salad itself opened) */
+function saladBlocks(p,sec){
+  if(!p||p.kind!=='salad'||sec==='salads')return false;
+  var cd=defOf(S.menu,sec);
+  return !(cd&&cd.when&&trigMet(S.menu,p,cd.when));
+}
 function stewsBlocked(p){return !!p&&p.kind==='main'&&String(p.item||'').indexOf('בגט')>=0}
 function isOn(p,sec,item){if(!p)return false;if(p.ext&&p.ext[sec]===item)return true;if(sec==='sides')return p.sides.indexOf(item)>=0;return p.kind===kindOf(sec)&&p.item===item}
 function pickEl(t,inter,d,k,i,on){
@@ -537,7 +543,7 @@ function paintPicks(){
     var text=S.menu.days[d][sec][idx];
     var on=isOn(S.draft.picks[d],sec,text);
     var cdf=defOf(S.menu,sec);
-    var na=(sec==='sides'&&sidesBlocked(S.draft.picks[d],d))||(sec==='stews'&&stewsBlocked(S.draft.picks[d]))||!!(cdf&&cdf.when&&!trigMet(S.menu,S.draft.picks[d],cdf.when));
+    var na=(sec==='sides'&&sidesBlocked(S.draft.picks[d],d))||(sec==='stews'&&stewsBlocked(S.draft.picks[d]))||!!(cdf&&cdf.when&&!trigMet(S.menu,S.draft.picks[d],cdf.when))||saladBlocks(S.draft.picks[d],sec);
     b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
     b.classList.toggle('na',na);if(na)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');
   }
@@ -556,6 +562,7 @@ function paintNotes(){
 function onPick(d,sec,idx){
   if(!S.draft.name){toast('בחרו קודם את השם שלכם');$('nameTxt').focus();return}
   var text=S.menu.days[d][sec][idx],p=S.draft.picks[d];
+  if(saladBlocks(p,sec)){toast('עם סלט אי אפשר לבחור מנות נוספות באותו יום. כדי לבחור מנה אחרת, בטלו קודם את הסלט');return}
   var cdf=defOf(S.menu,sec);
   if(cdf&&cdf.when){
     if(!trigMet(S.menu,p,cdf.when)){toast('כדי לבחור כאן, בחרו קודם מנה מהחלק "'+secLabel(S.menu,cdf.when)+'"');return}
