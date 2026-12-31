@@ -474,9 +474,14 @@ function pickEl(t,inter,d,k,i,on){
   if(inter)return '<button type="button" class="pick" data-d="'+d+'" data-sec="'+k+'" data-i="'+i+'" aria-pressed="false">'+esc(t)+'</button>';
   return '<div class="pick'+(on?' on':'')+'">'+esc(t)+'</div>';
 }
-function tableHTML(menu,picks,inter){
+/* skipEmpty (restaurant PDF): an extra section the manager added (vegetarian, baguette, pita...) is left out of an employee's sheet when they picked nothing from it all week */
+function tableHTML(menu,picks,inter,skipEmpty){
   var days=menu.days;
   var secs=secList(menu).filter(function(s){return days.some(function(d){return !d.closed&&d[s[0]].length})});
+  if(skipEmpty&&picks)secs=secs.filter(function(s){
+    if(!XKEY.test(s[0]))return true;
+    return days.some(function(d,i){return !d.closed&&d[s[0]].some(function(t){return isOn(picks[i],s[0],t)})});
+  });
   if(!secs.length)return '<p class="empty">התפריט של השבוע עדיין ריק.</p>';
   var cnt=secs.map(function(s){return Math.max.apply(null,days.map(function(d){return d.closed?0:d[s[0]].length}))});
   var total=2+(inter?0:secs.filter(function(s){return s[0]!=='mains'}).length)+cnt.reduce(function(a,c){return a+1+c},0);
@@ -1019,7 +1024,7 @@ function sheetHTML(o,num,total){
   var m=S.menu,p=normPicks(o.data.picks),lg=document.querySelector('img.logo'),src=lg?lg.src:'';
   return '<div class="paper sheet"><div class="sheet-head">'+(src?'<img class="slogo" src="'+src+'" alt="">':'<span class="slogo"></span>')+
     '<div class="sname"><div class="t1">שם העובד: '+esc(o.data.name)+'</div><div class="t2">הזמנות לשבוע '+weekLbl(m.start)+'</div></div><span class="sspacer"></span></div>'+
-    tableHTML(m,p,false)+
+    tableHTML(m,p,false,true)+
     '<div class="sheet-num">מספר עובד '+total+' / '+num+'</div></div>';
 }
 async function makePdf(){
