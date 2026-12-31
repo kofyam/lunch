@@ -426,7 +426,7 @@ var DEFAULT_RULES='בכל יום אפשר לבחור מנה עיקרית אחת 
 function normMenu(d,start){
   var m={start:(d&&d.start)||start||'',company:(d&&d.company)||'',footer:(d&&d.footer)||'',rules:(d&&typeof d.rules==='string')?d.rules:DEFAULT_RULES,days:[]};
   var raw=(d&&d.days&&d.days[0]&&d.days[0].xsecs)||[],defs=[];
-  if(Array.isArray(raw))raw.forEach(function(x){if(x&&XKEY.test(x.id||'')&&!defs.some(function(y){return y.id===x.id}))defs.push({id:x.id,title:String(x.title||'').trim().slice(0,40)||'חלק נוסף',after:typeof x.after==='string'?x.after:'top',when:typeof x.when==='string'&&(XKEY.test(x.when)||SECS.some(function(q){return q[0]===x.when}))&&x.when!==x.id?x.when:''})});
+  if(Array.isArray(raw))raw.forEach(function(x){if(x&&XKEY.test(x.id||'')&&!defs.some(function(y){return y.id===x.id}))defs.push({id:x.id,title:String(x.title||'').trim().slice(0,40)||'חלק נוסף',after:typeof x.after==='string'?x.after:'top',when:typeof x.when==='string'&&(XKEY.test(x.when)||SECS.some(function(q){return q[0]===x.when}))&&x.when!==x.id?x.when:'',excl:x.excl?1:0})});
   for(var i=0;i<5;i++){
     var s=(d&&d.days&&d.days[i])||{};
     var day={closed:!!s.closed,closedText:s.closedText||'',mains:arr(s.mains),salads:arr(s.salads),stews:arr(s.stews),sides:arr(s.sides)};
@@ -462,6 +462,11 @@ function saladBlocks(p,sec){
   if(!p||p.kind!=='salad'||sec==='salads')return false;
   var cd=defOf(S.menu,sec);
   return !(cd&&cd.when&&trigMet(S.menu,p,cd.when));
+}
+/* an extra section marked "excl" (the fixed vegetarian meal): while a dish from it is picked, the mains and stews of that day are crossed out; sides stay open */
+function exclBlocks(p,sec){
+  if(!p||(sec!=='mains'&&sec!=='stews')||!XKEY.test(p.kind||''))return false;
+  var d=defOf(S.menu,p.kind);return !!(d&&d.excl&&!d.when);
 }
 function stewsBlocked(p){return !!p&&p.kind==='main'&&String(p.item||'').indexOf('בגט')>=0}
 function isOn(p,sec,item){if(!p)return false;if(p.ext&&p.ext[sec]===item)return true;if(sec==='sides')return p.sides.indexOf(item)>=0;return p.kind===kindOf(sec)&&p.item===item}
@@ -543,7 +548,7 @@ function paintPicks(){
     var text=S.menu.days[d][sec][idx];
     var on=isOn(S.draft.picks[d],sec,text);
     var cdf=defOf(S.menu,sec);
-    var na=(sec==='sides'&&sidesBlocked(S.draft.picks[d],d))||(sec==='stews'&&stewsBlocked(S.draft.picks[d]))||!!(cdf&&cdf.when&&!trigMet(S.menu,S.draft.picks[d],cdf.when))||saladBlocks(S.draft.picks[d],sec);
+    var na=(sec==='sides'&&sidesBlocked(S.draft.picks[d],d))||(sec==='stews'&&stewsBlocked(S.draft.picks[d]))||!!(cdf&&cdf.when&&!trigMet(S.menu,S.draft.picks[d],cdf.when))||saladBlocks(S.draft.picks[d],sec)||exclBlocks(S.draft.picks[d],sec);
     b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
     b.classList.toggle('na',na);if(na)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');
   }
@@ -562,6 +567,7 @@ function paintNotes(){
 function onPick(d,sec,idx){
   if(!S.draft.name){toast('בחרו קודם את השם שלכם');$('nameTxt').focus();return}
   var text=S.menu.days[d][sec][idx],p=S.draft.picks[d];
+  if(exclBlocks(p,sec)){toast('עם "'+secLabel(S.menu,p.kind)+'" אי אפשר לבחור עיקריות או תבשילים באותו יום. כדי לבחור אחרת, בטלו קודם את הבחירה');return}
   if(saladBlocks(p,sec)){toast('עם סלט אי אפשר לבחור מנות נוספות באותו יום. כדי לבחור מנה אחרת, בטלו קודם את הסלט');return}
   var cdf=defOf(S.menu,sec);
   if(cdf&&cdf.when){
@@ -733,6 +739,7 @@ function renderMenuEd(force){
       h+='<tr><td class="sec" colspan="5"><div class="xsbar"><input type="text" class="xsTitleEd" data-key="'+df.id+'" maxlength="40" value="'+esc(df.title)+'" aria-label="כותרת החלק">'+
         '<label>מיקום: <select class="xsAfterEd" data-key="'+df.id+'">'+afterOpts(m,df.after,df.id)+'</select></label>'+
         '<label>מוצג: <select class="xsWhenEd" data-key="'+df.id+'">'+whenOpts(m,df.when,df.id)+'</select></label>'+
+        (df.when?'':'<label><input type="checkbox" class="xsExclEd" data-key="'+df.id+'"'+(df.excl?' checked':'')+'> בחירה בו מוחקת עיקריות ותבשילים</label>')+
         '<button type="button" class="ghost sm xsDel" data-key="'+df.id+'">מחיקת החלק</button></div></td></tr><tr>';
     }else h+='<tr><td class="sec" colspan="5">'+s[1]+'</td></tr><tr>';
     m.days.forEach(function(d,i){
@@ -1251,8 +1258,12 @@ function bind(){
       updDefs(S.adm.menu,function(ds){ds.forEach(function(x){if(x.id===t.dataset.key)x.after=t.value})});
       S.adm.dirty=true;renderMenuEd(true);setMsg('edMsg','יש שינויים שלא נשמרו.');return;
     }
+    if(S.adm.menu&&t.classList.contains('xsExclEd')){
+      updDefs(S.adm.menu,function(ds){ds.forEach(function(x){if(x.id===t.dataset.key)x.excl=t.checked?1:0})});
+      S.adm.dirty=true;setMsg('edMsg','יש שינויים שלא נשמרו.');return;
+    }
     if(S.adm.menu&&t.classList.contains('xsWhenEd')){
-      updDefs(S.adm.menu,function(ds){ds.forEach(function(x){if(x.id===t.dataset.key)x.when=t.value})});
+      updDefs(S.adm.menu,function(ds){ds.forEach(function(x){if(x.id===t.dataset.key){x.when=t.value;if(t.value)x.excl=0}})});
       S.adm.dirty=true;renderMenuEd(true);setMsg('edMsg','יש שינויים שלא נשמרו.');return;
     }
     if(S.adm.menu&&t.classList.contains('edClosed')){
